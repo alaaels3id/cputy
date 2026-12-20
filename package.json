@@ -18,10 +18,12 @@
     "dist": "npm run build && electron-builder",
     "dist:win": "npm run build && electron-builder --win",
     "dist:mac": "npm run build && electron-builder --mac",
+    "dist:mac:unsigned": "CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:mac",
     "dist:arm64": "npm run build && electron-builder --mac --arm64",
     "dist:x64": "npm run build && electron-builder --mac --x64",
     "dist:universal": "npm run build && electron-builder --mac --universal",
-    "dist:dir": "npm run build && electron-builder --mac --dir"
+    "dist:dir": "npm run build && electron-builder --mac --dir",
+    "dist:dir:unsigned": "CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:dir"
   },
   "build": {
     "appId": "com.cputy.app",
@@ -47,6 +49,7 @@
     "asarUnpack": [
       "build/**/*"
     ],
+    "afterSign": "scripts/verify-mac-signature.js",
     "win": {
       "icon": "build/icon.ico",
       "artifactName": "${productName}-Setup-${version}.${ext}",
@@ -75,9 +78,10 @@
         "dmg",
         "zip"
       ],
-      "hardenedRuntime": false,
-      "gatekeeperAssess": false,
-      "identity": null
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "gatekeeperAssess": false
     },
     "dmg": {
       "title": "${productName} ${version} (${arch})",
@@ -140,4 +144,3 @@
     "fsevents@2.3.3": true
   }
 }
-
