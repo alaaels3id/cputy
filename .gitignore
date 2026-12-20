@@ -6,3 +6,5 @@ build/CPUTYNotifier.app
 .DS_Store
 *.log
 *.tsbuildinfo
+.env
+.env.*

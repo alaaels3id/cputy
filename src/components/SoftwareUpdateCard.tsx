@@ -98,12 +98,8 @@ export const SoftwareUpdateCard: React.FC = () => {
 
   const openGitHubReleases = () => {
     const url = status.updateInfo?.downloadUrl || 'https://github.com/alaaels3id/cputy/releases';
-    if (window.cputyAPI?.revealInFinder) {
-      // In electron or browser, open external URL
-      window.open(url, '_blank');
-    } else {
-      window.open(url, '_blank');
-    }
+    // The main process intercepts window.open and hands https links to the system browser.
+    window.open(url, '_blank', 'noopener');
   };
 
   const formatSpeed = (bytesPerSec?: number) => {

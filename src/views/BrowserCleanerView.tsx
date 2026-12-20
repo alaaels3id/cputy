@@ -11,6 +11,7 @@ import {
 import { CleanableItem, ScanResult } from '../types';
 import { formatBytes } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
+import { collectSelectedItems, initialSelection } from '../utils/selection';
 
 interface BrowserCleanerViewProps {
   scanResult: ScanResult | null;
@@ -26,16 +27,7 @@ export const BrowserCleanerView: React.FC<BrowserCleanerViewProps> = ({
   onRescan,
 }) => {
   const { t, isRTL } = useLanguage();
-  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => {
-    const ids = new Set<string>();
-    scanResult?.items.forEach((item) => {
-      if (item.selected) ids.add(item.id);
-      item.subItems?.forEach((sub) => {
-        if (sub.selected) ids.add(sub.id);
-      });
-    });
-    return ids;
-  });
+  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => initialSelection(scanResult?.items));
 
   const toggleSelect = (item: CleanableItem) => {
     setSelectedItemIds((prev) => {
@@ -71,19 +63,8 @@ export const BrowserCleanerView: React.FC<BrowserCleanerViewProps> = ({
     }
   };
 
-  const getSelectedItemsToClean = (): CleanableItem[] => {
-    if (!scanResult) return [];
-    const result: CleanableItem[] = [];
-    scanResult.items.forEach((item) => {
-      if (selectedItemIds.has(item.id)) {
-        result.push(item);
-      } else if (item.subItems) {
-        const selectedSub = item.subItems.filter((sub) => selectedItemIds.has(sub.id));
-        result.push(...selectedSub);
-      }
-    });
-    return result;
-  };
+  const getSelectedItemsToClean = (): CleanableItem[] =>
+    scanResult ? collectSelectedItems(scanResult.items, selectedItemIds) : [];
 
   const selectedItems = getSelectedItemsToClean();
   const selectedTotalSize = selectedItems.reduce((acc, curr) => acc + curr.size, 0);

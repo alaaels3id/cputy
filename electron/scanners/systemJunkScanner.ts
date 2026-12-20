@@ -2,14 +2,39 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { CleanableItem, ScanResult } from '../types';
-import { expandHome, getPathSize, pathExists } from './fsUtils';
+import { getPathSize, pathExists } from './fsUtils';
+
+interface ScanTarget {
+  id: string;
+  name: string;
+  category: string;
+  path: string;
+  description: string;
+  safeToDelete: boolean;
+  scanChildren: boolean;
+  /** Whether the item starts selected; defaults to true. */
+  selected?: boolean;
+}
+
+/**
+ * Cache folders that another scanner already reports (browsers, media, developer tools).
+ * They are left out of "User Application Caches" so the same bytes are not counted twice.
+ */
+const CACHE_DIRS_REPORTED_ELSEWHERE = new Set([
+  // browserScanner
+  'Google', 'com.apple.Safari', 'company.thebrowser.Browser', 'BraveSoftware', 'Microsoft Edge', 'Firefox',
+  // photosScanner
+  'com.spotify.client', 'com.apple.Music', 'com.apple.iMovieApp',
+  // devJunkScanner
+  'Homebrew', 'Yarn', 'pip', 'CocoaPods',
+]);
 
 export async function scanSystemJunk(): Promise<ScanResult> {
   const home = os.homedir();
   const items: CleanableItem[] = [];
 
   const isWin = process.platform === 'win32';
-  const targets = isWin ? [
+  const targets: ScanTarget[] = isWin ? [
     {
       id: 'win_temp',
       name: 'Windows User Temp Files',
@@ -90,6 +115,7 @@ export async function scanSystemJunk(): Promise<ScanResult> {
       path: path.join(home, '.Trash'),
       description: 'Files and folders waiting in your macOS Trash to be permanently purged.',
       safeToDelete: true,
+      selected: false,
       scanChildren: true,
     },
     {
@@ -99,16 +125,8 @@ export async function scanSystemJunk(): Promise<ScanResult> {
       path: path.join(home, 'Library/Saved Application State'),
       description: 'Snapshots of previous app window states. Deleting these forces fresh starts and clears stalled caches.',
       safeToDelete: true,
+      selected: false,
       scanChildren: true,
-    },
-    {
-      id: 'quicklook_cache',
-      name: 'QuickLook Thumbnail Cache',
-      category: 'system',
-      path: path.join(home, 'Library/Caches/com.apple.QuickLook.thumbnailcache'),
-      description: 'Finder preview thumbnails for quick file previewing.',
-      safeToDelete: true,
-      scanChildren: false,
     },
     {
       id: 'system_caches',
@@ -117,6 +135,7 @@ export async function scanSystemJunk(): Promise<ScanResult> {
       path: '/Library/Caches',
       description: 'System-level application and framework cache files.',
       safeToDelete: true,
+      selected: false,
       scanChildren: true,
     },
     {
@@ -126,12 +145,19 @@ export async function scanSystemJunk(): Promise<ScanResult> {
       path: '/Library/Logs',
       description: 'Daemon, system services, and background daemon log files.',
       safeToDelete: true,
+      selected: false,
       scanChildren: true,
     },
   ];
 
+  // A target nested inside another (e.g. Logs/DiagnosticReports inside Logs) is reported on its own,
+  // so its parent must skip it.
+  const targetPaths = new Set(targets.map((t) => path.resolve(t.path)));
+  const userCachesPath = path.resolve(path.join(home, 'Library/Caches'));
+
   for (const target of targets) {
     if (!(await pathExists(target.path))) continue;
+    const selectedByDefault = target.selected !== false;
 
     if (target.scanChildren) {
       try {
@@ -142,6 +168,8 @@ export async function scanSystemJunk(): Promise<ScanResult> {
         for (const entry of entries) {
           if (entry.name.startsWith('.')) continue; // ignore hidden system markers
           const entryPath = path.join(target.path, entry.name);
+          if (targetPaths.has(path.resolve(entryPath))) continue;
+          if (path.resolve(target.path) === userCachesPath && CACHE_DIRS_REPORTED_ELSEWHERE.has(entry.name)) continue;
           const size = await getPathSize(entryPath);
           if (size > 1024 * 50) { // filter out zero or tiny items < 50KB to keep list clean
             groupTotalSize += size;
@@ -151,7 +179,7 @@ export async function scanSystemJunk(): Promise<ScanResult> {
               category: 'system',
               path: entryPath,
               size,
-              selected: true,
+              selected: selectedByDefault,
               safeToDelete: target.safeToDelete,
               description: `${entry.isDirectory() ? 'Folder' : 'File'} in ${target.name}`,
             });
@@ -168,7 +196,7 @@ export async function scanSystemJunk(): Promise<ScanResult> {
             category: 'system',
             path: target.path,
             size: groupTotalSize,
-            selected: true,
+            selected: selectedByDefault,
             safeToDelete: target.safeToDelete,
             description: target.description,
             itemCount: subItems.length,
@@ -187,7 +215,7 @@ export async function scanSystemJunk(): Promise<ScanResult> {
           category: 'system',
           path: target.path,
           size,
-          selected: true,
+          selected: selectedByDefault,
           safeToDelete: target.safeToDelete,
           description: target.description,
         });
