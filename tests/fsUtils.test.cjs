@@ -10,6 +10,7 @@ const {
   formatBytes,
   isStrictlyInside,
   isPathSafe,
+  childPath,
 } = require('../dist-electron/scanners/fsUtils.js');
 
 const isPosix = process.platform !== 'win32';
@@ -167,5 +168,20 @@ describe('isPathSafe', { skip: !isPosix && 'macOS/Linux paths' }, () => {
   test('resolves .. before checking', () => {
     assert.equal(isPathSafe(path.join(home, 'Library/Caches/../../Documents')), false);
     assert.equal(isPathSafe('/Applications/../System/x'), false);
+  });
+});
+
+describe('childPath', () => {
+  const parent = path.join(os.tmpdir(), 'Library', 'Application Support');
+
+  test('joins a plain name onto its parent', () => {
+    assert.equal(childPath(parent, 'com.example.app'), path.join(parent, 'com.example.app'));
+    assert.equal(childPath(parent, 'My App'), path.join(parent, 'My App'));
+  });
+
+  test('refuses names that would leave the parent folder', () => {
+    for (const name of ['', '.', '..', '../../Documents', 'a/b', '..\\..\\x', 'evil\0name']) {
+      assert.equal(childPath(parent, name), null, JSON.stringify(name));
+    }
   });
 });

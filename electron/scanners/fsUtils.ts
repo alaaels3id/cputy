@@ -117,6 +117,17 @@ export function formatBytes(bytes: number, decimals = 2): string {
 }
 
 /**
+ * Joins `name` onto `parent` only if `name` is one plain path segment, so the result is a direct
+ * child of `parent`. Returns null otherwise. Use it for names that come from outside the app,
+ * such as an app's bundle identifier, which could otherwise be '../../Documents'.
+ */
+export function childPath(parent: string, name: string): string | null {
+  if (!name || name === '.' || name === '..' || /[/\\\0]/.test(name)) return null;
+  const joined = path.resolve(parent, name);
+  return path.dirname(joined) === path.resolve(parent) ? joined : null;
+}
+
+/**
  * Safety check: Ensures paths are safe to touch and not critical macOS / Windows system root paths
  */
 /**
