@@ -119,6 +119,7 @@ export interface Translations {
   uninstallerHeaderDesc: string;
   uninstallSelectedBtn: string;
   searchAppsPlaceholder: string;
+  searchFilesPlaceholder: string;
   selectedCountText: string;
   leftoversText: string;
   uninstallSingleApp: string;
@@ -163,6 +164,12 @@ export interface Translations {
   cleanNowBtn: string;
   cleaningInProgress: string;
   cleaningSuccess: string;
+  cleaningPartial: string;
+  cleaningFailed: string;
+  cleanedItemsLabel: string;
+  freedSpaceLabel: string;
+  cleanErrorsLabel: string;
+  dismiss: string;
   selectFolder: string;
   revealInFinder: string;
   uninstallApp: string;
@@ -389,6 +396,7 @@ const translations: Record<Language, Translations> = {
       : 'Completely remove applications along with hidden ~/Library preferences, caches, and leftover application data.',
     uninstallSelectedBtn: 'Uninstall Selected',
     searchAppsPlaceholder: 'Search applications...',
+    searchFilesPlaceholder: 'Search files...',
     selectedCountText: 'selected',
     leftoversText: 'leftovers',
     uninstallSingleApp: 'Uninstall App',
@@ -404,7 +412,7 @@ const translations: Record<Language, Translations> = {
     browserHeaderDesc: 'Wipe website cache clutter, cookie trackers, and cached assets across Chrome, Safari, Firefox, Edge, and Arc.',
 
     photosHeaderTitle: 'Photos & Media Clutter',
-    photosHeaderDesc: 'Remove derivative image renders, photo analysis caches, and temporary media export files.',
+    photosHeaderDesc: 'Clear streaming caches from Spotify and Apple Music, iMovie render files, and old Desktop screenshots.',
 
     cloudHeaderTitle: 'Cloud Storage & Large Files Hunter',
     cloudHeaderDesc: 'Identify local offline files from iCloud, Dropbox, OneDrive, and locate forgotten giant files on your drive.',
@@ -426,6 +434,12 @@ const translations: Record<Language, Translations> = {
     cleanNowBtn: 'Clean Now',
     cleaningInProgress: 'Cleaning...',
     cleaningSuccess: 'Cleanup completed successfully!',
+    cleaningPartial: 'Cleanup finished with some errors',
+    cleaningFailed: 'Cleanup failed',
+    cleanedItemsLabel: 'items cleaned',
+    freedSpaceLabel: 'Space freed',
+    cleanErrorsLabel: 'Items that could not be cleaned',
+    dismiss: 'Dismiss',
     selectFolder: 'Select Folder',
     revealInFinder: isWin ? 'Reveal in File Explorer' : 'Reveal in Finder',
     uninstallApp: 'Uninstall App',
@@ -645,6 +659,7 @@ const translations: Record<Language, Translations> = {
       : 'حذف التطبيقات بالكامل مع ملفات التفضيلات المخفية في مكتبة النظام والكاش وبقايا الملفات.',
     uninstallSelectedBtn: 'إلغاء تثبيت المحدد',
     searchAppsPlaceholder: 'بحث عن التطبيقات...',
+    searchFilesPlaceholder: 'بحث عن الملفات...',
     selectedCountText: 'محدد',
     leftoversText: 'متبقيات',
     uninstallSingleApp: 'إلغاء التثبيت',
@@ -660,7 +675,7 @@ const translations: Record<Language, Translations> = {
     browserHeaderDesc: 'احذف ملفات كاش الويب المؤقتة ومتتبعات الكوكيز من Chrome وSafari وFirefox وEdge وArc.',
 
     photosHeaderTitle: 'مخلفات مكتبة الصور والوسائط',
-    photosHeaderDesc: 'تخلص من الصور المشتقة وكاش تحليل الصور وملفات تصدير الوسائط المؤقتة.',
+    photosHeaderDesc: 'امسح كاش Spotify وApple Music وملفات iMovie المؤقتة ولقطات الشاشة القديمة على سطح المكتب.',
 
     cloudHeaderTitle: 'الملفات الكبيرة والتخزين السحابي',
     cloudHeaderDesc: 'اكتشف الملفات المحلية المحفوظة من iCloud وDropbox وOneDrive واعثر على الملفات الضخمة المنسية.',
@@ -682,6 +697,12 @@ const translations: Record<Language, Translations> = {
     cleanNowBtn: 'تنظيف الآن',
     cleaningInProgress: 'جاري التنظيف...',
     cleaningSuccess: 'تم التنظيف بنجاح!',
+    cleaningPartial: 'انتهى التنظيف مع بعض الأخطاء',
+    cleaningFailed: 'فشل التنظيف',
+    cleanedItemsLabel: 'عنصر تم تنظيفه',
+    freedSpaceLabel: 'المساحة المستعادة',
+    cleanErrorsLabel: 'عناصر لم يتم تنظيفها',
+    dismiss: 'إغلاق',
     selectFolder: 'اختيار مجلد',
     revealInFinder: isWin ? 'فتح في مستكشف الملفات' : 'إظهار في Finder',
     uninstallApp: 'إلغاء التثبيت',

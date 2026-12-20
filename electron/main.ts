@@ -173,7 +173,8 @@ app.whenReady().then(() => {
     }
 
     const res = await cleanPaths(allowed, permanently);
-    allowed.forEach(forgetScannedPath);
+    // Failed paths stay eligible so the user can retry them.
+    res.cleanedPaths.forEach(forgetScannedPath);
     res.errors.push(...rejected.map((p) => `Skipped path not found in scan results: ${p}`));
     res.success = res.errors.length === 0;
 

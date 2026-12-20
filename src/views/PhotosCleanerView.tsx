@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Image, 
   ExternalLink, 
@@ -28,6 +28,12 @@ export const PhotosCleanerView: React.FC<PhotosCleanerViewProps> = ({
 }) => {
   const { t, isRTL } = useLanguage();
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => initialSelection(scanResult?.items));
+
+  // A view opened before its scan finished must pick up the defaults once results arrive.
+  // Pruning after a clean keeps scannedAt, so the user's choices survive it.
+  useEffect(() => {
+    setSelectedItemIds(initialSelection(scanResult?.items));
+  }, [scanResult?.scannedAt]);
 
   const toggleSelect = (item: CleanableItem) => {
     setSelectedItemIds((prev) => {
