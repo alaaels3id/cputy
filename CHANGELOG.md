@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.0] - 2026-12-20
+
+### Added
+- **Cancel running scans**: a Cancel button on the progress bar stops every running scan within milliseconds.
+- **Real scan progress**: a sticky progress bar shows the scan's actual progress and the item being scanned, instead of a spinner.
+- **Clean results banner**: after cleaning, shows the space actually freed, how many items were cleaned, and any errors, instead of an estimate.
+- **macOS signing and notarization support**: builds are signed with a Developer ID certificate, use the Hardened Runtime, and are notarized when credentials are set (see `docs/RELEASING.md`). This release is still unsigned.
+- Automated tests for path safety, scan progress, and the signature check (`npm test`).
+
+### Changed
+- **Safer cleaning defaults**: Trash, saved app states, system caches, system logs, and Xcode archives are no longer selected by default. The QuickLook and Photos Library targets were removed.
+- **No more double counting**: browser, Spotify, Music, Homebrew, and other caches are counted once, under their own category.
+- Selecting a group now cleans only the items inside it that are selected, never the whole folder.
+- Disk statistics show an error instead of a made-up 512 GB fallback.
+
+### Security
+- The app can only delete paths that a scan reported, and refuses system folders and top-level user folders.
+- App windows run sandboxed with context isolation, block navigation away from the app, and open external links only over https in the system browser.
+- Every IPC call checks that it comes from the app's own page, and its arguments are validated.
+- Removed the uninstaller launcher that ran shell commands from the renderer.
+- Production builds ship with a Content Security Policy.
+
+### Fixed
+- Fixed all TypeScript errors in the renderer, and the build now type-checks first.
+- Fixed the duplicate finder deleting every copy (it now keeps the original), and selections staying stuck after a new scan.
+- Fixed missing translation keys in several views.
+
+---
+
 ## [1.4.0] - 2026-09-13
 
 ### Added
