@@ -64,22 +64,6 @@ cannot be notarized and is rejected by Gatekeeper. So `scripts/verify-mac-signat
 If you only have an Apple Development certificate, `npm run dist:mac` stops with this error: use
 `npm run dist:mac:unsigned` until you have a Developer ID certificate.
 
-## Releasing from GitHub Actions
-
-`.github/workflows/release-mac.yml` builds, signs, and notarizes on a `v*` tag push (or when run by
-hand) and uploads the DMG, ZIP, and `latest-mac.yml` to a **draft** GitHub release, which you publish
-yourself. Add these repository secrets first (Settings → Secrets and variables → Actions):
-
-| Secret | Value |
-| --- | --- |
-| `MAC_CERTIFICATE_P12_BASE64` | The Developer ID certificate and its private key exported as `.p12`, base64-encoded: `base64 -i cert.p12 \| pbcopy` |
-| `MAC_CERTIFICATE_PASSWORD` | The password chosen when exporting the `.p12` |
-| `APPLE_API_KEY_P8` | Contents of the App Store Connect API key file (`AuthKey_XXXX.p8`) |
-| `APPLE_API_KEY_ID` | The key's ID |
-| `APPLE_API_ISSUER` | The issuer ID shown above the keys list in App Store Connect |
-
-Bump `version` in `package.json` before tagging: the release and `latest-mac.yml` use it.
-
 ## Checking a build by hand
 
 ```bash
