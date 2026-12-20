@@ -16,7 +16,7 @@ concurrency:
 jobs:
   check:
     # macOS: the scanners and path-safety tests target macOS paths.
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 20
     env:
       # The checks never launch Electron, so skip downloading its binary.
