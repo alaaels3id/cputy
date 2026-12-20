@@ -4,11 +4,23 @@ import * as os from 'os';
 import { CleanableItem, ScanResult } from '../types';
 import { getPathSize, pathExists } from './fsUtils';
 
+interface ScanTarget {
+  id: string;
+  name: string;
+  category: string;
+  path: string;
+  description: string;
+  safeToDelete: boolean;
+  scanChildren: boolean;
+  /** Whether the item starts selected; defaults to true. */
+  selected?: boolean;
+}
+
 export async function scanDevJunk(): Promise<ScanResult> {
   const home = os.homedir();
   const items: CleanableItem[] = [];
 
-  const targets = [
+  const targets: ScanTarget[] = [
     {
       id: 'xcode_derived_data',
       name: 'Xcode Derived Data',
@@ -23,8 +35,9 @@ export async function scanDevJunk(): Promise<ScanResult> {
       name: 'Xcode Old Build Archives',
       category: 'developer',
       path: path.join(home, 'Library/Developer/Xcode/Archives'),
-      description: 'Past app builds archived for distribution.',
+      description: 'Past app builds archived for distribution. They hold the dSYM files needed to read crash reports, so review before deleting.',
       safeToDelete: true,
+      selected: false,
       scanChildren: true,
     },
     {
@@ -121,6 +134,7 @@ export async function scanDevJunk(): Promise<ScanResult> {
 
   for (const target of targets) {
     if (!(await pathExists(target.path))) continue;
+    const selectedByDefault = target.selected !== false;
 
     if (target.scanChildren) {
       try {
@@ -140,7 +154,7 @@ export async function scanDevJunk(): Promise<ScanResult> {
               category: 'developer',
               path: entryPath,
               size,
-              selected: true,
+              selected: selectedByDefault,
               safeToDelete: target.safeToDelete,
               description: `Project in ${target.name}`,
             });
@@ -156,7 +170,7 @@ export async function scanDevJunk(): Promise<ScanResult> {
             category: 'developer',
             path: target.path,
             size: groupTotalSize,
-            selected: true,
+            selected: selectedByDefault,
             safeToDelete: target.safeToDelete,
             description: target.description,
             itemCount: subItems.length,
@@ -175,7 +189,7 @@ export async function scanDevJunk(): Promise<ScanResult> {
           category: 'developer',
           path: target.path,
           size,
-          selected: true,
+          selected: selectedByDefault,
           safeToDelete: target.safeToDelete,
           description: target.description,
         });

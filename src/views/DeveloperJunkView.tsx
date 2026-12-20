@@ -14,6 +14,7 @@ import {
 import { CleanableItem, ScanResult } from '../types';
 import { formatBytes } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
+import { collectSelectedItems, initialSelection } from '../utils/selection';
 
 interface DeveloperJunkViewProps {
   scanResult: ScanResult | null;
@@ -29,16 +30,7 @@ export const DeveloperJunkView: React.FC<DeveloperJunkViewProps> = ({
   onRescan,
 }) => {
   const { t, isRTL } = useLanguage();
-  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => {
-    const ids = new Set<string>();
-    scanResult?.items.forEach((item) => {
-      if (item.selected) ids.add(item.id);
-      item.subItems?.forEach((sub) => {
-        if (sub.selected) ids.add(sub.id);
-      });
-    });
-    return ids;
-  });
+  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => initialSelection(scanResult?.items));
 
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
@@ -85,19 +77,8 @@ export const DeveloperJunkView: React.FC<DeveloperJunkViewProps> = ({
     }
   };
 
-  const getSelectedItemsToClean = (): CleanableItem[] => {
-    if (!scanResult) return [];
-    const result: CleanableItem[] = [];
-    scanResult.items.forEach((item) => {
-      if (selectedItemIds.has(item.id)) {
-        result.push(item);
-      } else if (item.subItems) {
-        const selectedSub = item.subItems.filter((sub) => selectedItemIds.has(sub.id));
-        result.push(...selectedSub);
-      }
-    });
-    return result;
-  };
+  const getSelectedItemsToClean = (): CleanableItem[] =>
+    scanResult ? collectSelectedItems(scanResult.items, selectedItemIds) : [];
 
   const selectedItems = getSelectedItemsToClean();
   const selectedTotalSize = selectedItems.reduce((acc, curr) => acc + curr.size, 0);

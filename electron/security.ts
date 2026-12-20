@@ -98,8 +98,11 @@ function collectPaths(value: unknown, depth = 0): void {
     for (const entry of value) collectPaths(entry, depth + 1);
     return;
   }
-  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    if (PATH_KEYS.has(key) && typeof child === 'string' && path.isAbsolute(child)) {
+  const record = value as Record<string, unknown>;
+  // A group's own path (e.g. ~/Library/Logs) is never deletable: only the entries listed under it are.
+  const isGroup = Array.isArray(record.subItems) && record.subItems.length > 0;
+  for (const [key, child] of Object.entries(record)) {
+    if (PATH_KEYS.has(key) && !isGroup && typeof child === 'string' && path.isAbsolute(child)) {
       scannedPaths.add(normalizeForCompare(child));
     } else if (typeof child === 'object') {
       collectPaths(child, depth + 1);

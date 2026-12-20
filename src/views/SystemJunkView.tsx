@@ -13,6 +13,7 @@ import {
 import { ScanResult, CleanableItem } from '../types';
 import { formatBytes } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
+import { collectSelectedItems, initialSelection } from '../utils/selection';
 
 interface SystemJunkViewProps {
   scanResult: ScanResult | null;
@@ -29,17 +30,7 @@ export const SystemJunkView: React.FC<SystemJunkViewProps> = ({
 }) => {
   const { t, isRTL } = useLanguage();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
-  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => {
-    if (!scanResult) return new Set();
-    const set = new Set<string>();
-    scanResult.items.forEach((item) => {
-      if (item.safeToDelete) {
-        set.add(item.id);
-        item.subItems?.forEach((sub) => set.add(sub.id));
-      }
-    });
-    return set;
-  });
+  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => initialSelection(scanResult?.items));
 
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => {
@@ -84,19 +75,8 @@ export const SystemJunkView: React.FC<SystemJunkViewProps> = ({
     }
   };
 
-  const getSelectedItemsToClean = (): CleanableItem[] => {
-    if (!scanResult) return [];
-    const result: CleanableItem[] = [];
-    scanResult.items.forEach((item) => {
-      if (selectedItemIds.has(item.id)) {
-        result.push(item);
-      } else if (item.subItems) {
-        const selectedSub = item.subItems.filter((sub) => selectedItemIds.has(sub.id));
-        result.push(...selectedSub);
-      }
-    });
-    return result;
-  };
+  const getSelectedItemsToClean = (): CleanableItem[] =>
+    scanResult ? collectSelectedItems(scanResult.items, selectedItemIds) : [];
 
   const selectedItems = getSelectedItemsToClean();
   const selectedTotalSize = selectedItems.reduce((acc, curr) => acc + curr.size, 0);
