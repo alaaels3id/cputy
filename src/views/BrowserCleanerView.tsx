@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Globe, 
   ExternalLink, 
@@ -28,6 +28,12 @@ export const BrowserCleanerView: React.FC<BrowserCleanerViewProps> = ({
 }) => {
   const { t, isRTL } = useLanguage();
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => initialSelection(scanResult?.items));
+
+  // A view opened before its scan finished must pick up the defaults once results arrive.
+  // Pruning after a clean keeps scannedAt, so the user's choices survive it.
+  useEffect(() => {
+    setSelectedItemIds(initialSelection(scanResult?.items));
+  }, [scanResult?.scannedAt]);
 
   const toggleSelect = (item: CleanableItem) => {
     setSelectedItemIds((prev) => {
@@ -78,10 +84,10 @@ export const BrowserCleanerView: React.FC<BrowserCleanerViewProps> = ({
             <div className="p-2.5 rounded-2xl bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 shadow-xs">
               <Globe className="w-5 h-5" />
             </div>
-            <span>{t('browsersHeaderTitle')}</span>
+            <span>{t('browserHeaderTitle')}</span>
           </h1>
           <p className="text-xs text-mac-subtext mt-1">
-            {t('browsersHeaderDesc')}
+            {t('browserHeaderDesc')}
           </p>
         </div>
 

@@ -1,10 +1,12 @@
 import * as fs from 'fs';
 import { shell } from 'electron';
 import { getPathSize, isPathSafe, pathExists } from './fsUtils';
+import { CleanResult } from '../types';
 
-export async function cleanPaths(paths: string[], permanently = false): Promise<{ success: boolean; freedBytes: number; errors: string[] }> {
+export async function cleanPaths(paths: string[], permanently = false): Promise<CleanResult> {
   let freedBytes = 0;
   const errors: string[] = [];
+  const cleanedPaths: string[] = [];
 
   for (const targetPath of paths) {
     try {
@@ -14,6 +16,7 @@ export async function cleanPaths(paths: string[], permanently = false): Promise<
       }
 
       if (!(await pathExists(targetPath))) {
+        cleanedPaths.push(targetPath);
         continue;
       }
 
@@ -21,11 +24,11 @@ export async function cleanPaths(paths: string[], permanently = false): Promise<
 
       if (permanently) {
         await fs.promises.rm(targetPath, { recursive: true, force: true });
-        freedBytes += size;
       } else {
         await shell.trashItem(targetPath);
-        freedBytes += size;
       }
+      freedBytes += size;
+      cleanedPaths.push(targetPath);
     } catch (err: any) {
       errors.push(`Failed to remove ${targetPath}: ${err?.message || 'Unknown error'}`);
     }
@@ -34,6 +37,7 @@ export async function cleanPaths(paths: string[], permanently = false): Promise<
   return {
     success: errors.length === 0,
     freedBytes,
+    cleanedPaths,
     errors,
   };
 }

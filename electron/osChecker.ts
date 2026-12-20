@@ -211,15 +211,8 @@ export async function getDiskStats(targetMount?: string): Promise<DiskStats> {
     }
   }
 
-  // 3. Static fallback
-  return {
-    totalBytes: 512 * 1024 * 1024 * 1024,
-    usedBytes: 150 * 1024 * 1024 * 1024,
-    freeBytes: 362 * 1024 * 1024 * 1024,
-    usagePercent: 29.3,
-    mountPoint,
-    diskName,
-  };
+  // 3. No reliable source: let the caller keep its last known values instead of inventing numbers.
+  throw new Error(`Unable to read disk usage for ${mountPoint}`);
 }
 
 /**

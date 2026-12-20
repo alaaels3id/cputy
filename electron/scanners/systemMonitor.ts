@@ -27,9 +27,10 @@ let currentStats: SystemStats = {
     usagePercent: 0,
   },
   storage: {
-    totalBytes: 512 * 1024 * 1024 * 1024,
+    // Real values arrive with the first disk read; zeros until then rather than made-up sizes.
+    totalBytes: 0,
     usedBytes: 0,
-    freeBytes: 200 * 1024 * 1024 * 1024,
+    freeBytes: 0,
     usagePercent: 0,
     mountPoint: isWindows ? (process.env.SystemDrive ? `${process.env.SystemDrive}\\` : 'C:\\') : '/',
     diskName: isWindows ? (process.env.SystemDrive ? `Local Disk (${process.env.SystemDrive})` : 'Local Disk (C:)') : (isMac ? 'Macintosh HD' : 'Root Filesystem'),

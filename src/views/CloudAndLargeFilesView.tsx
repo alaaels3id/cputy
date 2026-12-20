@@ -121,7 +121,7 @@ export const CloudAndLargeFilesView: React.FC<CloudAndLargeFilesViewProps> = ({
             }`}
           >
             <HardDrive className="w-3.5 h-3.5" />
-            <span>{t('tabLargeFiles')}</span>
+            <span>{t('largeFilesTitle')}</span>
             <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-black/5 dark:bg-white/10">
               {largeFilesResult?.items?.length || 0}
             </span>
@@ -136,7 +136,7 @@ export const CloudAndLargeFilesView: React.FC<CloudAndLargeFilesViewProps> = ({
             }`}
           >
             <Cloud className="w-3.5 h-3.5" />
-            <span>{t('tabCloudFiles')}</span>
+            <span>{t('cloudTitle')}</span>
             <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-black/5 dark:bg-white/10">
               {cloudResult?.items?.length || 0}
             </span>
@@ -167,7 +167,7 @@ export const CloudAndLargeFilesView: React.FC<CloudAndLargeFilesViewProps> = ({
             <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
             <input
               type="text"
-              placeholder={t('searchPlaceholder')}
+              placeholder={t('searchFilesPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-8 pr-3 py-1.5 rounded-xl bg-black/5 dark:bg-black/20 border border-mac-border text-xs focus:outline-none focus:border-emerald-500/50 w-44 font-medium"
@@ -221,10 +221,10 @@ export const CloudAndLargeFilesView: React.FC<CloudAndLargeFilesViewProps> = ({
                     </div>
                     <div className="flex items-center gap-3 text-[11px] text-mac-subtext mt-0.5 font-mono">
                       <span className="truncate max-w-md">{item.path}</span>
-                      {item.modifiedAt && (
+                      {item.lastModified && (
                         <span className="flex items-center gap-1 text-[10px] text-slate-400 shrink-0">
                           <Clock className="w-3 h-3" />
-                          {formatTimeAgo(item.modifiedAt)}
+                          {formatTimeAgo(item.lastModified)}
                         </span>
                       )}
                     </div>

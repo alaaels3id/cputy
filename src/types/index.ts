@@ -164,6 +164,14 @@ export interface NotificationSettings {
   notifyOnCleanComplete: boolean;
 }
 
+export interface CleanResult {
+  success: boolean;
+  freedBytes: number;
+  /** Paths that are gone after the clean: removed now, or already missing. */
+  cleanedPaths: string[];
+  errors: string[];
+}
+
 export interface CPUTYAPI {
   getSystemStats: () => Promise<SystemStats>;
   getOSInfo?: () => Promise<OSInfo>;
@@ -175,7 +183,7 @@ export interface CPUTYAPI {
   scanCloudAndLarge: (minSizeBytes?: number) => Promise<{ cloud: ScanResult; largeFiles: ScanResult }>;
   scanDuplicates: (targetDir?: string) => Promise<DuplicateGroup[]>;
   scanInstalledApps: () => Promise<InstalledApp[]>;
-  cleanItems: (paths: string[], permanently?: boolean) => Promise<{ success: boolean; freedBytes: number; errors: string[] }>;
+  cleanItems: (paths: string[], permanently?: boolean) => Promise<CleanResult>;
   purgeRAM: (elevated?: boolean) => Promise<{ success: boolean; message: string }>;
   revealInFinder: (filePath: string) => Promise<void>;
   selectFolderDialog: () => Promise<string | null>;

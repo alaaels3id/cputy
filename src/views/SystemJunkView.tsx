@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Trash2, 
   Sparkles, 
@@ -31,6 +31,12 @@ export const SystemJunkView: React.FC<SystemJunkViewProps> = ({
   const { t, isRTL } = useLanguage();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => initialSelection(scanResult?.items));
+
+  // A view opened before its scan finished must pick up the defaults once results arrive.
+  // Pruning after a clean keeps scannedAt, so the user's choices survive it.
+  useEffect(() => {
+    setSelectedItemIds(initialSelection(scanResult?.items));
+  }, [scanResult?.scannedAt]);
 
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => {

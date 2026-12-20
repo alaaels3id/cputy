@@ -3,9 +3,10 @@ import * as path from 'path';
 import * as os from 'os';
 
 /**
- * Calculates the size of a file or directory recursively
+ * Calculates the size of a file or directory recursively. Symlinks are not followed, so the
+ * depth limit only guards against pathological trees; real caches nest far deeper than 6 levels.
  */
-export async function getPathSize(targetPath: string, maxDepth = 6, currentDepth = 0): Promise<number> {
+export async function getPathSize(targetPath: string, maxDepth = 64, currentDepth = 0): Promise<number> {
   if (currentDepth > maxDepth) return 0;
   try {
     const stats = await fs.promises.lstat(targetPath);

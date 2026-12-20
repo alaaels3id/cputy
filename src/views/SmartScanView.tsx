@@ -5,7 +5,6 @@ import {
   ShieldCheck, 
   Sparkles, 
   ChevronRight,
-  CheckCircle2, 
   Loader2,
   HardDrive,
   Activity,
@@ -26,7 +25,6 @@ interface SmartScanViewProps {
   devResult: ScanResult | null;
   browserResult: ScanResult | null;
   photosResult: ScanResult | null;
-  lastCleanSummary: { freedBytes: number; count: number } | null;
 }
 
 const splitFormattedBytes = (bytes: number) => {
@@ -47,7 +45,6 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
   devResult,
   browserResult,
   photosResult,
-  lastCleanSummary,
 }) => {
   const { t, isRTL } = useLanguage();
 
@@ -75,35 +72,6 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
 
   return (
     <div className="p-8 max-w-5xl mx-auto space-y-8 flex flex-col items-center">
-      {/* Clean Success Toast Banner */}
-      {lastCleanSummary && (
-        <div className="w-full p-4 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between shadow-glow-emerald animate-fade-in backdrop-blur-md">
-          <div className="flex items-center gap-3.5">
-            <div className="p-2.5 rounded-2xl bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 shadow-inner">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <span>{t('cleaningSuccess')}</span>
-                <span className="text-[10.5px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 font-mono font-black">
-                  {lastCleanSummary.count} {isRTL ? 'عنصر تم تنظيفه' : 'items purged'}
-                </span>
-              </h4>
-              <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 mt-0.5">
-                {isRTL ? (
-                  <>تمت استعادة <span className="text-emerald-600 dark:text-emerald-400 font-mono font-black">{formatBytes(lastCleanSummary.freedBytes)}</span> من مساحة القرص بأمان تام.</>
-                ) : (
-                  <>Safely reclaimed <span className="text-emerald-600 dark:text-emerald-400 font-mono font-black">{formatBytes(lastCleanSummary.freedBytes)}</span> of high-speed NVMe storage.</>
-                )}
-              </p>
-            </div>
-          </div>
-          <span className="text-xs font-bold text-slate-600 dark:text-slate-300 px-3 py-1 rounded-full bg-black/5 dark:bg-white/5">
-            {isRTL ? 'الآن' : 'Just now'}
-          </span>
-        </div>
-      )}
-
       {/* Hero Header Typography */}
       <div className="text-center space-y-2.5 max-w-xl">
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-black tracking-wide uppercase shadow-xs">

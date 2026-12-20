@@ -13,6 +13,8 @@ import { SystemHealthView } from './views/SystemHealthView';
 import { SpeedTestView } from './views/SpeedTestView';
 import { SettingsView } from './views/SettingsView';
 import { CleanModal } from './components/CleanModal';
+import { CleanResultBanner, CleanSummary } from './components/CleanResultBanner';
+import { pruneDuplicateGroups, pruneInstalledApps, pruneScanResult } from './utils/pruneResults';
 import { useLanguage } from './context/LanguageContext';
 import { 
   ScanCategory, 
@@ -81,7 +83,7 @@ export const App: React.FC = () => {
     confirmText?: string;
     theme?: 'blue' | 'rose';
   } | null>(null);
-  const [lastCleanSummary, setLastCleanSummary] = useState<{ freedBytes: number; count: number } | null>(null);
+  const [lastCleanSummary, setLastCleanSummary] = useState<CleanSummary | null>(null);
 
   // Fetch System Stats
   const fetchStats = useCallback(async () => {
@@ -106,7 +108,6 @@ export const App: React.FC = () => {
   // Comprehensive Smart Scan
   const runSmartScan = useCallback(async () => {
     setIsScanning(true);
-    setLastCleanSummary(null);
 
     try {
       if (window.cputyAPI) {
@@ -279,30 +280,44 @@ export const App: React.FC = () => {
     setCleanModalOpen(true);
   };
 
+  // Drops cleaned paths from every result so views update without rerunning the scans.
+  const removeCleanedPaths = (paths: string[]) => {
+    if (paths.length === 0) return;
+    const cleaned = new Set(paths);
+    setSystemResult((r) => pruneScanResult(r, cleaned));
+    setDevResult((r) => pruneScanResult(r, cleaned));
+    setBrowserResult((r) => pruneScanResult(r, cleaned));
+    setPhotosResult((r) => pruneScanResult(r, cleaned));
+    setCloudResult((r) => pruneScanResult(r, cleaned));
+    setLargeFilesResult((r) => pruneScanResult(r, cleaned));
+    setDuplicateGroups((groups) => pruneDuplicateGroups(groups, cleaned));
+    setInstalledApps((apps) => pruneInstalledApps(apps, cleaned));
+  };
+
   // Perform clean via Electron IPC
   const executeClean = async (permanently: boolean) => {
     if (!pendingCleanData) return;
+    const request = pendingCleanData;
     setCleanModalOpen(false);
+    setPendingCleanData(null);
+    setLastCleanSummary(null);
+
+    if (!window.cputyAPI) {
+      // Standalone browser preview: nothing is deleted.
+      setLastCleanSummary({ freedBytes: request.size, cleanedCount: request.paths.length, errors: [] });
+      return;
+    }
 
     try {
-      if (window.cputyAPI) {
-        const res = await window.cputyAPI.cleanItems(pendingCleanData.paths, permanently);
-        setLastCleanSummary({
-          freedBytes: res.freedBytes > 0 ? res.freedBytes : pendingCleanData.size,
-          count: pendingCleanData.count,
-        });
-      } else {
-        setLastCleanSummary({
-          freedBytes: pendingCleanData.size,
-          count: pendingCleanData.count,
-        });
-      }
-      // Re-run scan to refresh drive state
-      runSmartScan();
-    } catch {
-      // ignore
-    } finally {
-      setPendingCleanData(null);
+      const res = await window.cputyAPI.cleanItems(request.paths, permanently);
+      removeCleanedPaths(res.cleanedPaths);
+      setLastCleanSummary({ freedBytes: res.freedBytes, cleanedCount: res.cleanedPaths.length, errors: res.errors });
+    } catch (err) {
+      setLastCleanSummary({
+        freedBytes: 0,
+        cleanedCount: 0,
+        errors: [err instanceof Error ? err.message : String(err)],
+      });
     }
   };
 
@@ -348,6 +363,9 @@ export const App: React.FC = () => {
         />
 
         <main className="flex-1 overflow-y-auto pb-12">
+          {lastCleanSummary && (
+            <CleanResultBanner summary={lastCleanSummary} onDismiss={() => setLastCleanSummary(null)} />
+          )}
           {currentCategory === 'smart' && (
             <SmartScanView
               isScanning={isScanning}
@@ -358,7 +376,6 @@ export const App: React.FC = () => {
               devResult={devResult}
               browserResult={browserResult}
               photosResult={photosResult}
-              lastCleanSummary={lastCleanSummary}
             />
           )}
 

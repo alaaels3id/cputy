@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Copy, 
   FolderOpen, 
@@ -21,6 +21,28 @@ interface DuplicateFinderViewProps {
   onCleanFiles: (paths: string[]) => void;
 }
 
+function defaultSelection(groups: DuplicateGroup[]): Set<string> {
+  const set = new Set<string>();
+  groups.forEach((group) => {
+    group.files.forEach((file) => {
+      if (file.selectedForDeletion) set.add(file.path);
+    });
+  });
+  return set;
+}
+
+/**
+ * Selected paths that belong to the current results. If every copy in a group is selected,
+ * the original is kept, so cleaning duplicates never deletes the last copy of a file.
+ */
+function pathsToDelete(groups: DuplicateGroup[], selected: Set<string>): string[] {
+  return groups.flatMap((group) => {
+    const chosen = group.files.filter((file) => selected.has(file.path));
+    const keepOne = chosen.length === group.files.length;
+    return chosen.filter((file) => !(keepOne && file.isOriginal)).map((file) => file.path);
+  });
+}
+
 export const DuplicateFinderView: React.FC<DuplicateFinderViewProps> = ({
   duplicateGroups,
   isScanning,
@@ -28,15 +50,13 @@ export const DuplicateFinderView: React.FC<DuplicateFinderViewProps> = ({
   onCleanFiles,
 }) => {
   const { t, isRTL } = useLanguage();
-  const [selectedPaths, setSelectedPaths] = useState<Set<string>>(() => {
-    const set = new Set<string>();
-    duplicateGroups.forEach((group) => {
-      group.files.forEach((file) => {
-        if (file.selectedForDeletion) set.add(file.path);
-      });
-    });
-    return set;
-  });
+  const [selectedPaths, setSelectedPaths] = useState<Set<string>>(() => defaultSelection(duplicateGroups));
+
+  // New results (a new folder scan, or files removed by a clean) replace the old selection,
+  // so paths from a previous scan can never be sent for deletion.
+  useEffect(() => {
+    setSelectedPaths(defaultSelection(duplicateGroups));
+  }, [duplicateGroups]);
 
   const [currentFolder, setCurrentFolder] = useState<string | null>(null);
 
@@ -74,9 +94,10 @@ export const DuplicateFinderView: React.FC<DuplicateFinderViewProps> = ({
 
   const totalWastedSize = duplicateGroups.reduce((acc, curr) => acc + curr.totalWastedSize, 0);
   
-  const selectedPathsArray = Array.from(selectedPaths);
+  const selectedPathsArray = pathsToDelete(duplicateGroups, selectedPaths);
+  const pathsToDeleteSet = new Set(selectedPathsArray);
   const selectedBytesToFree = duplicateGroups.reduce((total, group) => {
-    const countInGroup = group.files.filter((f) => selectedPaths.has(f.path)).length;
+    const countInGroup = group.files.filter((f) => pathsToDeleteSet.has(f.path)).length;
     return total + countInGroup * group.size;
   }, 0);
 
