@@ -7,6 +7,7 @@ import * as path from 'path';
 import type { ScanKind } from './types';
 import { ScanCancelledError, type ProgressCallback } from './scanProgress';
 import type { ScanWorkerReply, ScanWorkerRequest } from './scanWorkerProtocol';
+import { writeLogLine } from './logger';
 
 interface PendingScan {
   kind: ScanKind;
@@ -50,8 +51,17 @@ function getWorker(): UtilityProcess {
   if (worker) return worker;
   const started = utilityProcess.fork(path.join(__dirname, 'scanWorker.js'), [], {
     serviceName: 'CPUTY Scanner',
+    stdio: 'pipe',
   });
   started.on('message', onReply);
+  // The scanner's console output goes to the terminal and the log file, like the main process's.
+  for (const [stream, level] of [[started.stdout, 'scanner'], [started.stderr, 'scanner:error']] as const) {
+    stream?.on('data', (chunk: Buffer) => {
+      const text = chunk.toString();
+      (level === 'scanner' ? process.stdout : process.stderr).write(text);
+      for (const line of text.split('\n')) if (line.trim()) writeLogLine(level, line);
+    });
+  }
   started.on('exit', (code) => {
     if (worker === started) worker = null;
     const error = new Error(`The scanner process exited unexpectedly (code ${code}).`);

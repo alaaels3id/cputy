@@ -174,6 +174,9 @@ export interface Translations {
   fullDiskAccessBody: string;
   fullDiskAccessOpenSettings: string;
   fullDiskAccessNotNow: string;
+  diagnosticsTitle: string;
+  diagnosticsSubtitle: string;
+  openLogsFolder: string;
   selectFolder: string;
   revealInFinder: string;
   uninstallApp: string;
@@ -448,6 +451,9 @@ const translations: Record<Language, Translations> = {
     fullDiskAccessBody: 'Without Full Disk Access, macOS keeps CPUTY out of folders such as Mail, Messages, and Safari, so the sizes shown are lower than the real ones. After you turn it on, quit and reopen CPUTY.',
     fullDiskAccessOpenSettings: 'Open Settings',
     fullDiskAccessNotNow: 'Not now',
+    diagnosticsTitle: 'Diagnostics',
+    diagnosticsSubtitle: 'CPUTY keeps a log file. Attach it when you report a problem.',
+    openLogsFolder: 'Open Logs Folder',
     selectFolder: 'Select Folder',
     revealInFinder: isWin ? 'Reveal in File Explorer' : 'Reveal in Finder',
     uninstallApp: 'Uninstall App',
@@ -715,6 +721,9 @@ const translations: Record<Language, Translations> = {
     fullDiskAccessBody: 'من غير صلاحية الوصول الكامل للقرص (Full Disk Access)، macOS بيمنع CPUTY من فولدرات زي Mail وMessages وSafari، فالأحجام اللي بتظهر أقل من الحقيقية. بعد ما تفعّلها، اقفل CPUTY وافتحه تاني.',
     fullDiskAccessOpenSettings: 'افتح الإعدادات',
     fullDiskAccessNotNow: 'مش دلوقتي',
+    diagnosticsTitle: 'التشخيص',
+    diagnosticsSubtitle: 'CPUTY بيحتفظ بملف سجل (log). ابعته معاك لما تبلّغ عن مشكلة.',
+    openLogsFolder: 'افتح فولدر السجلات',
     selectFolder: 'اختيار مجلد',
     revealInFinder: isWin ? 'فتح في مستكشف الملفات' : 'إظهار في Finder',
     uninstallApp: 'إلغاء التثبيت',

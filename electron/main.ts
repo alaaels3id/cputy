@@ -18,6 +18,7 @@ import { updateManager } from './updateManager';
 import { cancelScans, withScanProgress } from './scanProgress';
 import { runScanInWorker, stopScanWorker } from './scanWorkerHost';
 import { FULL_DISK_ACCESS_SETTINGS_URL, getFullDiskAccessStatus } from './permissions';
+import { getLogDirectory, initLogging } from './logger';
 import type { DuplicateGroup, InstalledApp, ScanKind, ScanResult } from './types';
 import {
   DEV_SERVER_URL,
@@ -33,6 +34,8 @@ import {
 } from './security';
 
 app.setName('CPUTY');
+// After setName: the log folder is named after the app.
+initLogging();
 if (process.platform === 'win32') {
   app.setAppUserModelId('com.cputy.app');
 }
@@ -223,6 +226,9 @@ app.whenReady().then(() => {
   handleTrusted('quit-and-install-update', () => updateManager.quitAndInstall());
   handleTrusted('get-app-version', () => app.getVersion());
   handleTrusted('get-full-disk-access-status', () => getFullDiskAccessStatus());
+  handleTrusted('open-logs-folder', async () => {
+    await shell.openPath(getLogDirectory());
+  });
   handleTrusted('open-full-disk-access-settings', async () => {
     // A fixed system URL: nothing from the renderer reaches openExternal.
     if (isMac) await shell.openExternal(FULL_DISK_ACCESS_SETTINGS_URL);

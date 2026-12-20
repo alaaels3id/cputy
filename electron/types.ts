@@ -214,6 +214,7 @@ export interface CPUTYAPI {
   getAppVersion?: () => Promise<string>;
   getFullDiskAccessStatus: () => Promise<FullDiskAccessStatus>;
   openFullDiskAccessSettings: () => Promise<void>;
+  openLogsFolder: () => Promise<void>;
   getUpdateStatus?: () => Promise<AppUpdateStatus>;
   onUpdateStatusChange?: (callback: (status: AppUpdateStatus) => void) => () => void;
 }
