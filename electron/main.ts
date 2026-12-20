@@ -10,19 +10,14 @@ process.on('unhandledRejection', (reason) => {
 });
 
 import { getSystemStats, purgeRAM } from './scanners/systemMonitor';
-import { scanSystemJunk } from './scanners/systemJunkScanner';
-import { scanDevJunk } from './scanners/devJunkScanner';
-import { scanBrowsers } from './scanners/browserScanner';
-import { scanPhotosJunk } from './scanners/photosScanner';
-import { scanCloudAndLarge } from './scanners/cloudAndLargeScanner';
-import { scanDuplicates } from './scanners/duplicateScanner';
-import { scanInstalledApps } from './scanners/uninstallerScanner';
 import { cleanPaths } from './scanners/cleanerEngine';
 import { setupTray, destroyTray } from './trayManager';
 import { getNotificationSettings, saveNotificationSettings, sendTestDesktopNotification, sendDesktopNotification, getAppIconPath, getAppIcon } from './notificationManager';
 import { getOSInfo, isMac, isWindows } from './osChecker';
 import { updateManager } from './updateManager';
 import { cancelScans, withScanProgress } from './scanProgress';
+import { runScanInWorker, stopScanWorker } from './scanWorkerHost';
+import type { DuplicateGroup, InstalledApp, ScanKind, ScanResult } from './types';
 import {
   DEV_SERVER_URL,
   assertStringArray,
@@ -149,33 +144,25 @@ app.whenReady().then(() => {
   handleTrusted('get-system-stats', () => getSystemStats());
   handleTrusted('get-os-info', () => getOSInfo());
 
-  // Scans report progress to the requesting window over 'scan-progress'.
-  handleTrusted('scan-system-junk', async (event) =>
-    registerScanResult(await withScanProgress(event.sender, 'system', (report) => scanSystemJunk(report)))
-  );
-  handleTrusted('scan-dev-junk', async (event) =>
-    registerScanResult(await withScanProgress(event.sender, 'developer', (report) => scanDevJunk(report)))
-  );
-  handleTrusted('scan-browsers', async (event) =>
-    registerScanResult(await withScanProgress(event.sender, 'browsers', (report) => scanBrowsers(report)))
-  );
-  handleTrusted('scan-photos-junk', async (event) =>
-    registerScanResult(await withScanProgress(event.sender, 'photos', (report) => scanPhotosJunk(report)))
-  );
-  handleTrusted('scan-installed-apps', async (event) =>
-    registerScanResult(await withScanProgress(event.sender, 'apps', (report) => scanInstalledApps(report)))
-  );
+  // Scans run in the scanner utility process and report progress to the requesting window over
+  // 'scan-progress'. Arguments are validated here, before they leave the main process.
+  const runScan = <T>(sender: Electron.WebContents, kind: ScanKind, args: unknown[] = []) =>
+    withScanProgress(sender, kind, (report, signal) => runScanInWorker<T>(kind, args, report, signal));
+
+  handleTrusted('scan-system-junk', async (event) => registerScanResult(await runScan<ScanResult>(event.sender, 'system')));
+  handleTrusted('scan-dev-junk', async (event) => registerScanResult(await runScan<ScanResult>(event.sender, 'developer')));
+  handleTrusted('scan-browsers', async (event) => registerScanResult(await runScan<ScanResult>(event.sender, 'browsers')));
+  handleTrusted('scan-photos-junk', async (event) => registerScanResult(await runScan<ScanResult>(event.sender, 'photos')));
+  handleTrusted('scan-installed-apps', async (event) => registerScanResult(await runScan<InstalledApp[]>(event.sender, 'apps')));
 
   handleTrusted('scan-cloud-and-large', async (event, minSizeBytes: unknown) => {
     const minSize = optionalPositiveNumber(minSizeBytes, 'minSizeBytes');
-    return registerScanResult(
-      await withScanProgress(event.sender, 'cloud_large', (report) => scanCloudAndLarge(minSize, report))
-    );
+    return registerScanResult(await runScan<ScanResult>(event.sender, 'cloud_large', [minSize]));
   });
 
   handleTrusted('scan-duplicates', async (event, targetDir: unknown) => {
     const dir = optionalAbsolutePath(targetDir, 'targetDir');
-    return registerScanResult(await withScanProgress(event.sender, 'duplicates', (report) => scanDuplicates(dir, report)));
+    return registerScanResult(await runScan<DuplicateGroup[]>(event.sender, 'duplicates', [dir]));
   });
 
   handleTrusted('cancel-scans', (event) => cancelScans(event.sender));
@@ -270,6 +257,7 @@ app.whenReady().then(() => {
 app.on('before-quit', () => {
   isQuitting = true;
   destroyTray();
+  stopScanWorker();
 });
 
 app.on('window-all-closed', () => {

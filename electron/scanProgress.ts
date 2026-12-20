@@ -61,7 +61,7 @@ const activeScans = new Map<number, Set<AbortController>>();
 export async function withScanProgress<T>(
   sender: WebContents,
   scan: ScanKind,
-  run: (report: ProgressCallback) => Promise<T>
+  run: (report: ProgressCallback, signal: AbortSignal) => Promise<T>
 ): Promise<T> {
   const controller = new AbortController();
   const senderId = sender.id;
@@ -71,7 +71,7 @@ export async function withScanProgress<T>(
 
   const progress = trackScanProgress(sender, scan, controller.signal);
   try {
-    const result = await run(progress.report);
+    const result = await run(progress.report, controller.signal);
     // A scanner may swallow the cancellation inside its own try/catch and return partial results.
     if (controller.signal.aborted) throw new ScanCancelledError(scan);
     return result;
