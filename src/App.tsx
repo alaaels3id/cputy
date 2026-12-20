@@ -114,14 +114,15 @@ export const App: React.FC = () => {
 
     try {
       if (window.cputyAPI) {
+        // A failed or cancelled scan resolves to null and keeps that category's previous results.
         const [sys, dev, brow, pho, cloudLarge, dups, apps] = await Promise.all([
           window.cputyAPI.scanSystemJunk().catch(() => null),
           window.cputyAPI.scanDevJunk().catch(() => null),
           window.cputyAPI.scanBrowsers().catch(() => null),
           window.cputyAPI.scanPhotosJunk().catch(() => null),
           window.cputyAPI.scanCloudAndLarge().catch(() => null),
-          window.cputyAPI.scanDuplicates().catch(() => []),
-          window.cputyAPI.scanInstalledApps().catch(() => []),
+          window.cputyAPI.scanDuplicates().catch(() => null),
+          window.cputyAPI.scanInstalledApps().catch(() => null),
         ]);
 
         if (sys) setSystemResult(sys);
@@ -366,7 +367,7 @@ export const App: React.FC = () => {
         />
 
         <main className="flex-1 overflow-y-auto pb-12">
-          <ScanProgressBar progress={scanProgress} />
+          <ScanProgressBar progress={scanProgress} onCancel={() => window.cputyAPI?.cancelScans()} />
           {lastCleanSummary && (
             <CleanResultBanner summary={lastCleanSummary} onDismiss={() => setLastCleanSummary(null)} />
           )}
@@ -425,10 +426,16 @@ export const App: React.FC = () => {
               largeFilesResult={largeFilesResult}
               isScanning={isScanning}
               onClean={handleCleanItems}
-              onRescan={(min) => window.cputyAPI?.scanCloudAndLarge(min).then((res) => {
-                setCloudResult(res.cloud);
-                setLargeFilesResult(res.largeFiles);
-              })}
+              onRescan={(min) =>
+                window.cputyAPI
+                  ?.scanCloudAndLarge(min)
+                  .then((res) => {
+                    setCloudResult(res.cloud);
+                    setLargeFilesResult(res.largeFiles);
+                  })
+                  // Cancelled or failed: keep the previous results.
+                  .catch(() => undefined)
+              }
             />
           )}
 
@@ -438,10 +445,12 @@ export const App: React.FC = () => {
               isScanning={isScanning}
               onScan={(dir) => {
                 setIsScanning(true);
-                window.cputyAPI?.scanDuplicates(dir).then((d) => {
-                  setDuplicateGroups(d);
-                  setIsScanning(false);
-                });
+                window.cputyAPI
+                  ?.scanDuplicates(dir)
+                  .then((d) => setDuplicateGroups(d))
+                  // Cancelled or failed: keep the previous results.
+                  .catch(() => undefined)
+                  .finally(() => setIsScanning(false));
               }}
               onCleanFiles={handleCleanDuplicateFiles}
             />

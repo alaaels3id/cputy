@@ -192,7 +192,8 @@ export async function scanBrowsers(onProgress?: ProgressCallback): Promise<ScanR
     const subItems: CleanableItem[] = [];
     let browserTotalSize = 0;
 
-    for (const cp of browser.cachePaths) {
+    for (const [cacheIndex, cp] of browser.cachePaths.entries()) {
+      stepProgress(onProgress, browserIndex, browsers.length, cacheIndex / browser.cachePaths.length, cp.name);
       if (await pathExists(cp.path)) {
         const size = await getPathSize(cp.path);
         if (size > 1024 * 50) {

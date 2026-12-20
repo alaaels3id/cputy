@@ -20,6 +20,7 @@ const api: CPUTYAPI = {
   getNotificationSettings: () => ipcRenderer.invoke('get-notification-settings'),
   updateNotificationSettings: (settings) => ipcRenderer.invoke('update-notification-settings', settings),
   testNotification: () => ipcRenderer.invoke('test-notification'),
+  cancelScans: () => ipcRenderer.invoke('cancel-scans'),
   onScanProgress: (callback) => {
     const subscription = (_event: IpcRendererEvent, data: ScanProgressEvent) => callback(data);
     ipcRenderer.on('scan-progress', subscription);

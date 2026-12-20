@@ -203,6 +203,8 @@ export interface CPUTYAPI {
   updateNotificationSettings: (settings: Partial<NotificationSettings>) => Promise<NotificationSettings>;
   testNotification: () => Promise<boolean>;
   onScanProgress: (callback: (event: ScanProgressEvent) => void) => () => void;
+  /** Cancels this window's running scans; they reject and keep the previous results. Returns how many. */
+  cancelScans: () => Promise<number>;
   checkForUpdates?: () => Promise<AppUpdateStatus>;
   startDownloadUpdate?: () => Promise<boolean>;
   quitAndInstallUpdate?: () => Promise<void>;
