@@ -32,6 +32,8 @@ const api: CPUTYAPI = {
   startDownloadUpdate: () => ipcRenderer.invoke('download-update'),
   quitAndInstallUpdate: () => ipcRenderer.invoke('quit-and-install-update'),
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+  getFullDiskAccessStatus: () => ipcRenderer.invoke('get-full-disk-access-status'),
+  openFullDiskAccessSettings: () => ipcRenderer.invoke('open-full-disk-access-settings'),
   getUpdateStatus: () => ipcRenderer.invoke('get-update-status'),
   onUpdateStatusChange: (callback) => {
     const subscription = (_event: IpcRendererEvent, status: AppUpdateStatus) => callback(status);

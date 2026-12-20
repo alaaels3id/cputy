@@ -170,6 +170,10 @@ export interface Translations {
   freedSpaceLabel: string;
   cleanErrorsLabel: string;
   dismiss: string;
+  fullDiskAccessTitle: string;
+  fullDiskAccessBody: string;
+  fullDiskAccessOpenSettings: string;
+  fullDiskAccessNotNow: string;
   selectFolder: string;
   revealInFinder: string;
   uninstallApp: string;
@@ -440,6 +444,10 @@ const translations: Record<Language, Translations> = {
     freedSpaceLabel: 'Space freed',
     cleanErrorsLabel: 'Items that could not be cleaned',
     dismiss: 'Dismiss',
+    fullDiskAccessTitle: 'Some folders are hidden from scans',
+    fullDiskAccessBody: 'Without Full Disk Access, macOS keeps CPUTY out of folders such as Mail, Messages, and Safari, so the sizes shown are lower than the real ones. After you turn it on, quit and reopen CPUTY.',
+    fullDiskAccessOpenSettings: 'Open Settings',
+    fullDiskAccessNotNow: 'Not now',
     selectFolder: 'Select Folder',
     revealInFinder: isWin ? 'Reveal in File Explorer' : 'Reveal in Finder',
     uninstallApp: 'Uninstall App',
@@ -703,6 +711,10 @@ const translations: Record<Language, Translations> = {
     freedSpaceLabel: 'المساحة المستعادة',
     cleanErrorsLabel: 'عناصر لم يتم تنظيفها',
     dismiss: 'إغلاق',
+    fullDiskAccessTitle: 'فيه فولدرات مخفية عن الفحص',
+    fullDiskAccessBody: 'من غير صلاحية الوصول الكامل للقرص (Full Disk Access)، macOS بيمنع CPUTY من فولدرات زي Mail وMessages وSafari، فالأحجام اللي بتظهر أقل من الحقيقية. بعد ما تفعّلها، اقفل CPUTY وافتحه تاني.',
+    fullDiskAccessOpenSettings: 'افتح الإعدادات',
+    fullDiskAccessNotNow: 'مش دلوقتي',
     selectFolder: 'اختيار مجلد',
     revealInFinder: isWin ? 'فتح في مستكشف الملفات' : 'إظهار في Finder',
     uninstallApp: 'إلغاء التثبيت',

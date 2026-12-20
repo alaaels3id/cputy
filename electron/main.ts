@@ -17,6 +17,7 @@ import { getOSInfo, isMac, isWindows } from './osChecker';
 import { updateManager } from './updateManager';
 import { cancelScans, withScanProgress } from './scanProgress';
 import { runScanInWorker, stopScanWorker } from './scanWorkerHost';
+import { FULL_DISK_ACCESS_SETTINGS_URL, getFullDiskAccessStatus } from './permissions';
 import type { DuplicateGroup, InstalledApp, ScanKind, ScanResult } from './types';
 import {
   DEV_SERVER_URL,
@@ -221,6 +222,11 @@ app.whenReady().then(() => {
   handleTrusted('download-update', () => updateManager.startDownload());
   handleTrusted('quit-and-install-update', () => updateManager.quitAndInstall());
   handleTrusted('get-app-version', () => app.getVersion());
+  handleTrusted('get-full-disk-access-status', () => getFullDiskAccessStatus());
+  handleTrusted('open-full-disk-access-settings', async () => {
+    // A fixed system URL: nothing from the renderer reaches openExternal.
+    if (isMac) await shell.openExternal(FULL_DISK_ACCESS_SETTINGS_URL);
+  });
   handleTrusted('get-update-status', () => updateManager.getStatus());
 
   try {
