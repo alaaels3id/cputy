@@ -3,8 +3,9 @@ import * as path from 'path';
 import * as os from 'os';
 import { CleanableItem, ScanResult } from '../types';
 import { getPathSize, pathExists } from './fsUtils';
+import { ProgressCallback, stepProgress } from '../scanProgress';
 
-export async function scanPhotosJunk(): Promise<ScanResult> {
+export async function scanPhotosJunk(onProgress?: ProgressCallback): Promise<ScanResult> {
   const home = os.homedir();
   const items: CleanableItem[] = [];
 
@@ -35,7 +36,10 @@ export async function scanPhotosJunk(): Promise<ScanResult> {
     },
   ];
 
-  for (const target of targets) {
+  // One step per media cache, plus one for Desktop screenshots.
+  const stepCount = targets.length + 1;
+  for (const [targetIndex, target] of targets.entries()) {
+    stepProgress(onProgress, targetIndex, stepCount, 0, target.name);
     if (await pathExists(target.path)) {
       const size = await getPathSize(target.path);
       if (size > 1024 * 100) {
@@ -55,6 +59,7 @@ export async function scanPhotosJunk(): Promise<ScanResult> {
 
   // Scan screenshots in Desktop / Pictures older than 14 days
   const desktopPath = path.join(home, 'Desktop');
+  stepProgress(onProgress, targets.length, stepCount, 0, 'Desktop');
   if (await pathExists(desktopPath)) {
     try {
       const files = await fs.promises.readdir(desktopPath, { withFileTypes: true });

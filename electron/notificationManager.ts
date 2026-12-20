@@ -3,6 +3,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { exec } from 'child_process';
 import { purgeRAM } from './scanners/systemMonitor';
+import type { NotificationSettings } from './types';
 
 export function getAppIconPath(): string {
   const isWin = process.platform === 'win32';
@@ -148,16 +149,7 @@ function dispatchMacNotificationWithAppIcon(title: string, body: string, playSou
   }
 }
 
-export interface NotificationSettings {
-  enabled: boolean;
-  sound: boolean;
-  notifyOnPurge: boolean;
-  notifyOnHighCpu: boolean;
-  cpuThreshold: number;
-  notifyOnHighRam: boolean;
-  ramThreshold: number;
-  notifyOnCleanComplete: boolean;
-}
+export type { NotificationSettings } from './types';
 
 const defaultSettings: NotificationSettings = {
   enabled: true,

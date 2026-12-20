@@ -3,6 +3,7 @@ import * as path from 'path';
 import * as os from 'os';
 import { CleanableItem, ScanResult } from '../types';
 import { getPathSize, pathExists } from './fsUtils';
+import { ProgressCallback, stepProgress } from '../scanProgress';
 
 interface ScanTarget {
   id: string;
@@ -16,7 +17,7 @@ interface ScanTarget {
   selected?: boolean;
 }
 
-export async function scanDevJunk(): Promise<ScanResult> {
+export async function scanDevJunk(onProgress?: ProgressCallback): Promise<ScanResult> {
   const home = os.homedir();
   const items: CleanableItem[] = [];
 
@@ -132,7 +133,8 @@ export async function scanDevJunk(): Promise<ScanResult> {
     },
   ];
 
-  for (const target of targets) {
+  for (const [targetIndex, target] of targets.entries()) {
+    stepProgress(onProgress, targetIndex, targets.length, 0, target.name);
     if (!(await pathExists(target.path))) continue;
     const selectedByDefault = target.selected !== false;
 
@@ -142,7 +144,8 @@ export async function scanDevJunk(): Promise<ScanResult> {
         const subItems: CleanableItem[] = [];
         let groupTotalSize = 0;
 
-        for (const entry of entries) {
+        for (const [entryIndex, entry] of entries.entries()) {
+          stepProgress(onProgress, targetIndex, targets.length, entryIndex / entries.length, `${target.name}: ${entry.name}`);
           if (entry.name.startsWith('.')) continue;
           const entryPath = path.join(target.path, entry.name);
           const size = await getPathSize(entryPath);

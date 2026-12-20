@@ -2,6 +2,7 @@ import * as path from 'path';
 import * as os from 'os';
 import { CleanableItem, ScanResult } from '../types';
 import { getPathSize, pathExists } from './fsUtils';
+import { ProgressCallback, stepProgress } from '../scanProgress';
 
 interface BrowserConfig {
   id: string;
@@ -9,7 +10,7 @@ interface BrowserConfig {
   cachePaths: { id: string; name: string; path: string; type: string }[];
 }
 
-export async function scanBrowsers(): Promise<ScanResult> {
+export async function scanBrowsers(onProgress?: ProgressCallback): Promise<ScanResult> {
   const home = os.homedir();
   const items: CleanableItem[] = [];
 
@@ -186,7 +187,8 @@ export async function scanBrowsers(): Promise<ScanResult> {
     },
   ];
 
-  for (const browser of browsers) {
+  for (const [browserIndex, browser] of browsers.entries()) {
+    stepProgress(onProgress, browserIndex, browsers.length, 0, browser.name);
     const subItems: CleanableItem[] = [];
     let browserTotalSize = 0;
 

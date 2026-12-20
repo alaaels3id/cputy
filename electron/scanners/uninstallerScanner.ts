@@ -6,6 +6,7 @@ import { exec } from 'child_process';
 import { promisify } from 'util';
 import { InstalledApp } from '../types';
 import { getPathSize, pathExists } from './fsUtils';
+import type { ProgressCallback } from '../scanProgress';
 
 const execAsync = promisify(exec);
 
@@ -47,10 +48,21 @@ async function getAppPlistInfo(appPath: string): Promise<{ bundleId: string; ver
 /**
  * Scan macOS Applications directory and hidden Library preferences/caches
  */
-async function scanMacInstalledApps(): Promise<InstalledApp[]> {
+async function scanMacInstalledApps(onProgress?: ProgressCallback): Promise<InstalledApp[]> {
   const home = os.homedir();
   const appDirs = ['/Applications', path.join(home, 'Applications')];
   const apps: InstalledApp[] = [];
+
+  // Each folder is read twice (once here to count apps for progress); the read is cheap next to the scan.
+  let totalApps = 0;
+  for (const appDir of appDirs) {
+    try {
+      totalApps += (await fs.promises.readdir(appDir)).filter((name) => name.endsWith('.app')).length;
+    } catch {
+      // Missing or unreadable folder
+    }
+  }
+  let appsDone = 0;
 
   for (const appDir of appDirs) {
     if (!(await pathExists(appDir))) continue;
@@ -60,6 +72,7 @@ async function scanMacInstalledApps(): Promise<InstalledApp[]> {
 
       for (const entry of entries) {
         if (entry.name.endsWith('.app')) {
+          onProgress?.(appsDone++, totalApps, entry.name.replace('.app', ''));
           const appPath = path.join(appDir, entry.name);
           const rawName = entry.name.replace('.app', '');
 
@@ -166,7 +179,7 @@ async function scanMacInstalledApps(): Promise<InstalledApp[]> {
  * Scan Windows installed applications from Registry (64-bit, 32-bit, and HKCU)
  * and search for associated leftovers in AppData (Local, Roaming, LocalLow) and ProgramData.
  */
-async function scanWindowsInstalledApps(): Promise<InstalledApp[]> {
+async function scanWindowsInstalledApps(onProgress?: ProgressCallback): Promise<InstalledApp[]> {
   const home = os.homedir();
   const apps: InstalledApp[] = [];
 
@@ -273,7 +286,8 @@ async function scanWindowsInstalledApps(): Promise<InstalledApp[]> {
 
   const seenKeys = new Set<string>();
 
-  for (const raw of rawList) {
+  for (const [rawIndex, raw] of rawList.entries()) {
+    onProgress?.(rawIndex, rawList.length, typeof raw.DisplayName === 'string' ? raw.DisplayName : undefined);
     if (!raw.DisplayName || typeof raw.DisplayName !== 'string') continue;
     const name = raw.DisplayName.trim();
     if (!name) continue;
@@ -425,9 +439,9 @@ async function scanWindowsInstalledApps(): Promise<InstalledApp[]> {
   return apps;
 }
 
-export async function scanInstalledApps(): Promise<InstalledApp[]> {
+export async function scanInstalledApps(onProgress?: ProgressCallback): Promise<InstalledApp[]> {
   if (process.platform === 'win32') {
-    return await scanWindowsInstalledApps();
+    return await scanWindowsInstalledApps(onProgress);
   }
-  return await scanMacInstalledApps();
+  return await scanMacInstalledApps(onProgress);
 }

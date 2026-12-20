@@ -2,34 +2,11 @@ import * as os from 'os';
 import * as fs from 'fs';
 import { exec } from 'child_process';
 import { promisify } from 'util';
+import type { DiskStats, OSInfo, PlatformType } from './types';
 
 const execAsync = promisify(exec);
 
-export type PlatformType = 'win32' | 'darwin' | 'linux';
-
-export interface OSInfo {
-  platform: PlatformType;
-  isWindows: boolean;
-  isMac: boolean;
-  isLinux: boolean;
-  osType: 'Windows' | 'macOS' | 'Linux';
-  osName: string;
-  osVersion: string;
-  arch: string;
-  hostname: string;
-  defaultDiskName: string;
-  defaultMountPoint: string;
-  deviceType: 'PC' | 'Mac';
-}
-
-export interface DiskStats {
-  totalBytes: number;
-  usedBytes: number;
-  freeBytes: number;
-  usagePercent: number;
-  mountPoint: string;
-  diskName: string;
-}
+export type { DiskStats, OSInfo, PlatformType } from './types';
 
 export const isWindows = process.platform === 'win32';
 export const isMac = process.platform === 'darwin';

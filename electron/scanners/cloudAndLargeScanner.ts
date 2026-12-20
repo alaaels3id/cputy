@@ -4,8 +4,12 @@ import * as os from 'os';
 import * as crypto from 'crypto';
 import { CleanableItem, ScanResult } from '../types';
 import { getPathSize, pathExists } from './fsUtils';
+import { ProgressCallback, stepProgress } from '../scanProgress';
 
-export async function scanCloudAndLarge(minSizeBytes = 50 * 1024 * 1024): Promise<{ cloud: ScanResult; largeFiles: ScanResult }> {
+export async function scanCloudAndLarge(
+  minSizeBytes = 50 * 1024 * 1024,
+  onProgress?: ProgressCallback
+): Promise<{ cloud: ScanResult; largeFiles: ScanResult }> {
   const home = os.homedir();
   const cloudItems: CleanableItem[] = [];
   const largeFileItems: CleanableItem[] = [];
@@ -38,7 +42,19 @@ export async function scanCloudAndLarge(minSizeBytes = 50 * 1024 * 1024): Promis
     },
   ];
 
-  for (const ct of cloudTargets) {
+  const scanFolders = [
+    path.join(home, 'Downloads'),
+    path.join(home, 'Documents'),
+    path.join(home, 'Movies'),
+    path.join(home, 'Music'),
+    path.join(home, 'Desktop'),
+    path.join(home, 'Library/Caches'),
+  ];
+
+  // Progress steps: each cloud folder, then each folder walked for large files.
+  const stepCount = cloudTargets.length + scanFolders.length;
+  for (const [cloudIndex, ct] of cloudTargets.entries()) {
+    stepProgress(onProgress, cloudIndex, stepCount, 0, ct.name);
     if (await pathExists(ct.path)) {
       const size = await getPathSize(ct.path);
       if (size > 1024 * 1024 * 10) { // >10MB
@@ -57,27 +73,22 @@ export async function scanCloudAndLarge(minSizeBytes = 50 * 1024 * 1024): Promis
   }
 
   // 2. Large and Old files scanner
-  const scanFolders = [
-    path.join(home, 'Downloads'),
-    path.join(home, 'Documents'),
-    path.join(home, 'Movies'),
-    path.join(home, 'Music'),
-    path.join(home, 'Desktop'),
-    path.join(home, 'Library/Caches'),
-  ];
 
-  async function walkDir(dir: string, depth = 0, maxDepth = 4) {
+  async function walkDir(dir: string, depth = 0, maxDepth = 4, step = 0) {
     if (depth > maxDepth) return;
     try {
       const entries = await fs.promises.readdir(dir, { withFileTypes: true });
-      for (const entry of entries) {
+      for (const [entryIndex, entry] of entries.entries()) {
+        if (depth === 0) {
+          stepProgress(onProgress, step, stepCount, entryIndex / entries.length, `${path.basename(dir)}: ${entry.name}`);
+        }
         if (entry.name.startsWith('.') && entry.name !== '.Trash') continue;
         if (entry.name === 'node_modules' || entry.name === '.git') continue;
 
         const fullPath = path.join(dir, entry.name);
         try {
           if (entry.isDirectory() && !entry.isSymbolicLink()) {
-            await walkDir(fullPath, depth + 1, maxDepth);
+            await walkDir(fullPath, depth + 1, maxDepth, step);
           } else if (entry.isFile() && !entry.isSymbolicLink()) {
             const stat = await fs.promises.stat(fullPath);
             if (stat.size >= minSizeBytes) {
@@ -108,9 +119,9 @@ export async function scanCloudAndLarge(minSizeBytes = 50 * 1024 * 1024): Promis
     }
   }
 
-  for (const folder of scanFolders) {
+  for (const [folderIndex, folder] of scanFolders.entries()) {
     if (await pathExists(folder)) {
-      await walkDir(folder);
+      await walkDir(folder, 0, 4, cloudTargets.length + folderIndex);
     }
   }
 

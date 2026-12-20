@@ -3,6 +3,7 @@ import * as path from 'path';
 import * as os from 'os';
 import { CleanableItem, ScanResult } from '../types';
 import { getPathSize, pathExists } from './fsUtils';
+import { ProgressCallback, stepProgress } from '../scanProgress';
 
 interface ScanTarget {
   id: string;
@@ -29,7 +30,7 @@ const CACHE_DIRS_REPORTED_ELSEWHERE = new Set([
   'Homebrew', 'Yarn', 'pip', 'CocoaPods',
 ]);
 
-export async function scanSystemJunk(): Promise<ScanResult> {
+export async function scanSystemJunk(onProgress?: ProgressCallback): Promise<ScanResult> {
   const home = os.homedir();
   const items: CleanableItem[] = [];
 
@@ -155,7 +156,8 @@ export async function scanSystemJunk(): Promise<ScanResult> {
   const targetPaths = new Set(targets.map((t) => path.resolve(t.path)));
   const userCachesPath = path.resolve(path.join(home, 'Library/Caches'));
 
-  for (const target of targets) {
+  for (const [targetIndex, target] of targets.entries()) {
+    stepProgress(onProgress, targetIndex, targets.length, 0, target.name);
     if (!(await pathExists(target.path))) continue;
     const selectedByDefault = target.selected !== false;
 
@@ -165,7 +167,8 @@ export async function scanSystemJunk(): Promise<ScanResult> {
         const subItems: CleanableItem[] = [];
         let groupTotalSize = 0;
 
-        for (const entry of entries) {
+        for (const [entryIndex, entry] of entries.entries()) {
+          stepProgress(onProgress, targetIndex, targets.length, entryIndex / entries.length, `${target.name}: ${entry.name}`);
           if (entry.name.startsWith('.')) continue; // ignore hidden system markers
           const entryPath = path.join(target.path, entry.name);
           if (targetPaths.has(path.resolve(entryPath))) continue;
