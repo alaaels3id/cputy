@@ -1,7 +1,6 @@
 import { app, Notification, nativeImage, NativeImage } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
-import { exec } from 'child_process';
 import { purgeRAM } from './scanners/systemMonitor';
 import type { NotificationSettings } from './types';
 
@@ -88,65 +87,6 @@ export function getAppIcon(): NativeImage | undefined {
     }
   }
   return undefined;
-}
-
-function getNotifierAppPath(): string | null {
-  const possiblePaths: string[] = [
-    path.join(__dirname, '../build/CPUTYNotifier.app'),
-    path.join(__dirname, '../../build/CPUTYNotifier.app'),
-    path.join(process.cwd(), 'build/CPUTYNotifier.app'),
-  ];
-
-  if (process.resourcesPath) {
-    possiblePaths.push(
-      path.join(process.resourcesPath, 'build/CPUTYNotifier.app'),
-      path.join(process.resourcesPath, 'CPUTYNotifier.app'),
-      path.join(process.resourcesPath, 'app.asar.unpacked/build/CPUTYNotifier.app')
-    );
-  }
-
-  try {
-    if (app && typeof app.getAppPath === 'function') {
-      const appPath = app.getAppPath();
-      if (appPath) {
-        possiblePaths.push(
-          path.join(appPath, 'build/CPUTYNotifier.app'),
-          path.join(appPath, '../build/CPUTYNotifier.app')
-        );
-      }
-    }
-  } catch {
-    // ignore
-  }
-
-  for (const p of possiblePaths) {
-    try {
-      if (p && fs.existsSync(p)) return p;
-    } catch {
-      // ignore
-    }
-  }
-  return null;
-}
-
-function dispatchMacNotificationWithAppIcon(title: string, body: string, playSound = true) {
-  try {
-    const notifierApp = getNotifierAppPath();
-    const cleanTitle = (title || 'CPUTY').replace(/["\\]/g, ' ');
-    const cleanBody = (body || '').replace(/["\\]/g, ' ');
-
-    if (notifierApp) {
-      const execPath = path.join(notifierApp, 'Contents/MacOS/applet');
-      const { execFile } = require('child_process');
-      if (fs.existsSync(execPath)) {
-        execFile(execPath, [cleanBody, cleanTitle]);
-      } else {
-        execFile('open', ['-a', notifierApp, '--args', cleanBody, cleanTitle]);
-      }
-    }
-  } catch (err) {
-    console.error('[CPUTY Notifications] dispatchMacNotificationWithAppIcon error:', err);
-  }
 }
 
 export type { NotificationSettings } from './types';

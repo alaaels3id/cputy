@@ -280,8 +280,8 @@ async function scanWindowsInstalledApps(onProgress?: ProgressCallback): Promise<
   const cleanAppName = (str: string) => {
     return str
       .replace(/\s*\((?:64-bit|32-bit|x64|x86|ARM64)\)/gi, '')
-      .replace(/\s*version\s*[\d\.]+/gi, '')
-      .replace(/[\d\.]+\s*(?:bit|x64|x86)?$/gi, '')
+      .replace(/\s*version\s*[\d.]+/gi, '')
+      .replace(/[\d.]+\s*(?:bit|x64|x86)?$/gi, '')
       .trim();
   };
 

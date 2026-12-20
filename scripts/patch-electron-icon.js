@@ -86,7 +86,7 @@ end run'`);
       console.warn('[patch-electron-icon] Could not build CPUTYNotifier.app:', e.message);
     }
   }
-} catch (err) {
+} catch {
   // ignore
 }
 

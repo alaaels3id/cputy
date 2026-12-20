@@ -1,20 +1,17 @@
 import React from 'react';
-import { 
-  Rocket, 
-  Trash2, 
-  Code2, 
-  Globe, 
-  Image, 
-  Cloud, 
-  Copy, 
-  Package, 
-  Activity, 
-  Settings, 
+import {
+  Rocket,
+  Trash2,
+  Code2,
+  Globe,
+  Image,
+  Cloud,
+  Copy,
+  Package,
+  Activity,
+  Settings,
   HardDrive,
-  ShieldCheck,
-  Zap,
-  FolderArchive,
-  Gauge
+  Gauge,
 } from 'lucide-react';
 import { ScanCategory, SystemStats } from '../types';
 import { formatBytes } from '../utils/formatters';

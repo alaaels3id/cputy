@@ -5,7 +5,6 @@ import {
   Monitor,
   Check,
   Palette,
-  Type,
   Globe,
   Settings2,
   Sparkles,
@@ -14,7 +13,6 @@ import {
   VolumeX,
   Send,
   CheckCircle2,
-  Sliders,
   Info,
 } from 'lucide-react';
 import { useTheme, Theme } from '../context/ThemeContext';

@@ -31,7 +31,7 @@ export const CloudAndLargeFilesView: React.FC<CloudAndLargeFilesViewProps> = ({
   onClean,
   onRescan,
 }) => {
-  const { t, isRTL } = useLanguage();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<'large' | 'cloud'>('large');
   const [searchQuery, setSearchQuery] = useState('');
   const [minSizeFilter, setMinSizeFilter] = useState<number>(50 * 1024 * 1024); // 50MB default

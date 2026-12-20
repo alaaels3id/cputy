@@ -1,17 +1,16 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  Package, 
-  Trash2, 
-  ExternalLink, 
-  CheckSquare, 
-  Square, 
-  MinusSquare, 
-  Sparkles, 
-  ChevronDown, 
-  ChevronRight, 
-  Search, 
+import {
+  Package,
+  Trash2,
+  ExternalLink,
+  CheckSquare,
+  Square,
+  MinusSquare,
+  ChevronDown,
+  ChevronRight,
+  Search,
   Folder,
-  RotateCw
+  RotateCw,
 } from 'lucide-react';
 import { InstalledApp } from '../types';
 import { formatBytes } from '../utils/formatters';

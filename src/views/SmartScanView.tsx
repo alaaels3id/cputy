@@ -1,16 +1,12 @@
 import React from 'react';
-import { 
-  Rocket, 
-  Trash2, 
-  ShieldCheck, 
-  Sparkles, 
+import {
+  Rocket,
+  Trash2,
+  ShieldCheck,
+  Sparkles,
   ChevronRight,
   Loader2,
-  HardDrive,
-  Activity,
   Layers,
-  Flame,
-  ArrowRight
 } from 'lucide-react';
 import { ScanResult, ScanCategory } from '../types';
 import { formatBytes } from '../utils/formatters';

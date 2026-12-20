@@ -1,24 +1,20 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { 
-  Gauge, 
-  ArrowDown, 
-  ArrowUp, 
-  Activity, 
-  Wifi, 
-  Zap, 
-  RotateCw, 
-  CheckCircle2, 
-  AlertCircle, 
-  Globe, 
-  Server, 
-  Tv, 
-  Gamepad2, 
-  Video, 
-  CloudDownload,
+import {
+  ArrowDown,
+  ArrowUp,
+  Activity,
+  Zap,
+  RotateCw,
+  CheckCircle2,
+  Globe,
+  Server,
+  Tv,
+  Gamepad2,
+  Video,
   Trash2,
   Clock,
   Radio,
-  TrendingUp
+  TrendingUp,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { 
@@ -63,8 +59,8 @@ export const SpeedTestView: React.FC = () => {
   const [phase, setPhase] = useState<SpeedTestPhase>('idle');
   const [currentSpeed, setCurrentSpeed] = useState<number>(0); // Current live Mbps
   const [currentPing, setCurrentPing] = useState<number>(0);
-  const [currentJitter, setCurrentJitter] = useState<number>(0);
-  const [currentProgress, setCurrentProgress] = useState<number>(0); // 0 to 100%
+  const [, setCurrentJitter] = useState<number>(0);
+  const [, setCurrentProgress] = useState<number>(0); // 0 to 100%
 
   // Live waveform points for telemetry chart
   const [wavePoints, setWavePoints] = useState<number[]>([]);

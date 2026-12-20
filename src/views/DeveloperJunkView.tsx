@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { 
-  Code2, 
-  ExternalLink, 
-  CheckSquare, 
-  Square, 
-  Sparkles, 
-  ChevronDown, 
+import {
+  Code2,
+  ExternalLink,
+  CheckSquare,
+  Square,
+  Sparkles,
+  ChevronDown,
   ChevronRight,
   Terminal,
   RotateCw,
-  ShieldCheck
 } from 'lucide-react';
 import { CleanableItem, ScanResult } from '../types';
 import { formatBytes } from '../utils/formatters';
@@ -65,7 +64,7 @@ export const DeveloperJunkView: React.FC<DeveloperJunkViewProps> = ({
     });
   };
 
-  const toggleSubSelect = (sub: CleanableItem, parent: CleanableItem) => {
+  const toggleSubSelect = (sub: CleanableItem) => {
     setSelectedItemIds((prev) => {
       const next = new Set(prev);
       if (next.has(sub.id)) {
@@ -206,7 +205,7 @@ export const DeveloperJunkView: React.FC<DeveloperJunkViewProps> = ({
                         <div key={sub.id} className="py-2.5 flex items-center justify-between text-xs">
                           <div className="flex items-center gap-3 min-w-0">
                             <button
-                              onClick={() => toggleSubSelect(sub, item)}
+                              onClick={() => toggleSubSelect(sub)}
                               className="text-emerald-500 cursor-pointer"
                             >
                               {isSubSelected ? (

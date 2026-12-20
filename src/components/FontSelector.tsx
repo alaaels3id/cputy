@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Type, Check, ChevronDown, Sparkles, Sliders } from 'lucide-react';
-import { useFont, AppFont } from '../context/FontContext';
+import { useFont } from '../context/FontContext';
 import { useLanguage } from '../context/LanguageContext';
 
 export const FontSelector: React.FC = () => {
   const { currentFont, setFont, availableFonts, activeFontObject } = useFont();
-  const { t, isRTL } = useLanguage();
+  const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 

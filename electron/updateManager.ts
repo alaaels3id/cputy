@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow } from 'electron';
 import { autoUpdater, UpdateInfo as ElectronUpdateInfo, ProgressInfo } from 'electron-updater';
 import * as https from 'https';
 import { AppUpdateStatus, AppUpdateInfo, AppUpdateProgress } from './types';
