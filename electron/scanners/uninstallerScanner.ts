@@ -65,6 +65,7 @@ async function scanMacInstalledApps(onProgress?: ProgressCallback): Promise<Inst
   let appsDone = 0;
 
   for (const appDir of appDirs) {
+    onProgress?.(appsDone, totalApps, path.basename(appDir));
     if (!(await pathExists(appDir))) continue;
 
     try {

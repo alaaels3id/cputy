@@ -120,6 +120,7 @@ export async function scanCloudAndLarge(
   }
 
   for (const [folderIndex, folder] of scanFolders.entries()) {
+    stepProgress(onProgress, cloudTargets.length + folderIndex, stepCount, 0, path.basename(folder));
     if (await pathExists(folder)) {
       await walkDir(folder, 0, 4, cloudTargets.length + folderIndex);
     }

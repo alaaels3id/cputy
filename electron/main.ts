@@ -22,7 +22,7 @@ import { setupTray, destroyTray } from './trayManager';
 import { getNotificationSettings, saveNotificationSettings, sendTestDesktopNotification, sendDesktopNotification, getAppIconPath, getAppIcon } from './notificationManager';
 import { getOSInfo, isMac, isWindows } from './osChecker';
 import { updateManager } from './updateManager';
-import { withScanProgress } from './scanProgress';
+import { cancelScans, withScanProgress } from './scanProgress';
 import {
   DEV_SERVER_URL,
   assertStringArray,
@@ -177,6 +177,8 @@ app.whenReady().then(() => {
     const dir = optionalAbsolutePath(targetDir, 'targetDir');
     return registerScanResult(await withScanProgress(event.sender, 'duplicates', (report) => scanDuplicates(dir, report)));
   });
+
+  handleTrusted('cancel-scans', (event) => cancelScans(event.sender));
 
   handleTrusted('clean-items', async (_event, rawPaths: unknown, rawPermanently: unknown) => {
     const requested = assertStringArray(rawPaths, 'paths');

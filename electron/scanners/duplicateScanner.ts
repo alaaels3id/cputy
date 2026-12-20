@@ -138,6 +138,7 @@ export async function scanDuplicates(targetDir?: string, onProgress?: ProgressCa
     const sampleHashMap = new Map<string, FileInfo[]>();
 
     for (const file of group) {
+      onProgress?.(groupIndex, candidateGroups.length, file.name);
       const sampleHash = await computeSampleHash(file.path, file.size);
       if (!sampleHash) continue;
       const list = sampleHashMap.get(sampleHash) || [];

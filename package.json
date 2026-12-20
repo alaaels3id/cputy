@@ -11,6 +11,7 @@
     "dev": "npm run build:electron && concurrently -k -n \"VITE,ELECTRON\" -c \"cyan,magenta\" \"vite --config vite.config.mts\" \"wait-on http://localhost:5173 && electron .\"",
     "build:electron": "tsc -p tsconfig.electron.json",
     "build:renderer": "vite build --config vite.config.mts",
+    "test": "npm run build:electron && node --test tests/",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "build": "npm run typecheck && npm run build:renderer && npm run build:electron",
     "start": "electron dist-electron/main.js",
