@@ -194,7 +194,7 @@ export function loadNotificationSettings(): NotificationSettings {
     if (fs.existsSync(filePath)) {
       const data = fs.readFileSync(filePath, 'utf-8');
       const parsed = JSON.parse(data);
-      currentSettings = { ...defaultSettings, ...parsed };
+      currentSettings = { ...defaultSettings, ...sanitizeSettings(parsed) };
     }
   } catch (err) {
     console.error('Failed to load notification settings:', err);
@@ -204,8 +204,28 @@ export function loadNotificationSettings(): NotificationSettings {
   return currentSettings;
 }
 
-export function saveNotificationSettings(newSettings: Partial<NotificationSettings>): NotificationSettings {
-  currentSettings = { ...loadNotificationSettings(), ...newSettings };
+const BOOLEAN_SETTING_KEYS = ['enabled', 'sound', 'notifyOnPurge', 'notifyOnHighCpu', 'notifyOnHighRam', 'notifyOnCleanComplete'] as const;
+const PERCENT_SETTING_KEYS = ['cpuThreshold', 'ramThreshold'] as const;
+
+/**
+ * Keeps only known settings with valid types, dropping anything else sent over IPC.
+ */
+function sanitizeSettings(input: unknown): Partial<NotificationSettings> {
+  if (!input || typeof input !== 'object') return {};
+  const raw = input as Record<string, unknown>;
+  const clean: Partial<NotificationSettings> = {};
+  for (const key of BOOLEAN_SETTING_KEYS) {
+    if (typeof raw[key] === 'boolean') clean[key] = raw[key] as boolean;
+  }
+  for (const key of PERCENT_SETTING_KEYS) {
+    const value = raw[key];
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 1 && value <= 100) clean[key] = value;
+  }
+  return clean;
+}
+
+export function saveNotificationSettings(newSettings: unknown): NotificationSettings {
+  currentSettings = { ...loadNotificationSettings(), ...sanitizeSettings(newSettings) };
   try {
     const filePath = getSettingsFilePath();
     fs.writeFileSync(filePath, JSON.stringify(currentSettings, null, 2), 'utf-8');

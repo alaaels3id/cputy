@@ -1,7 +1,6 @@
-import { app, BrowserWindow, ipcMain, shell, dialog, nativeImage } from 'electron';
+import { app, BrowserWindow, shell, dialog } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
-import { exec } from 'child_process';
 
 process.on('uncaughtException', (err) => {
   console.error('[CPUTY] Uncaught Exception:', err);
@@ -23,6 +22,18 @@ import { setupTray, destroyTray } from './trayManager';
 import { getNotificationSettings, saveNotificationSettings, sendTestDesktopNotification, sendDesktopNotification, getAppIconPath, getAppIcon } from './notificationManager';
 import { getOSInfo, isMac, isWindows } from './osChecker';
 import { updateManager } from './updateManager';
+import {
+  DEV_SERVER_URL,
+  assertStringArray,
+  forgetScannedPath,
+  handleTrusted,
+  hardenWindow,
+  optionalAbsolutePath,
+  optionalBoolean,
+  optionalPositiveNumber,
+  registerScanResult,
+  wasReportedByScan,
+} from './security';
 
 app.setName('CPUTY');
 if (process.platform === 'win32') {
@@ -73,7 +84,9 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true,
-      sandbox: false,
+      sandbox: true,
+      webSecurity: true,
+      webviewTag: false,
     },
   };
 
@@ -88,6 +101,7 @@ function createWindow() {
   }
 
   mainWindow = new BrowserWindow(windowOptions);
+  hardenWindow(mainWindow);
   mainWindow.show();
   mainWindow.focus();
 
@@ -107,7 +121,7 @@ function createWindow() {
   const isDev = !app.isPackaged && process.env.NODE_ENV !== 'production';
 
   if (isDev) {
-    mainWindow.loadURL('http://localhost:5173').catch((err) => {
+    mainWindow.loadURL(DEV_SERVER_URL).catch((err) => {
       console.error('[CPUTY] Failed to load dev URL:', err);
     });
   } else {
@@ -130,92 +144,62 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  // IPC Handlers
-  ipcMain.handle('get-system-stats', async () => {
-    return await getSystemStats();
+  // IPC Handlers: every handler checks the sender frame and validates its arguments.
+  handleTrusted('get-system-stats', () => getSystemStats());
+  handleTrusted('get-os-info', () => getOSInfo());
+
+  handleTrusted('scan-system-junk', async () => registerScanResult(await scanSystemJunk()));
+  handleTrusted('scan-dev-junk', async () => registerScanResult(await scanDevJunk()));
+  handleTrusted('scan-browsers', async () => registerScanResult(await scanBrowsers()));
+  handleTrusted('scan-photos-junk', async () => registerScanResult(await scanPhotosJunk()));
+  handleTrusted('scan-installed-apps', async () => registerScanResult(await scanInstalledApps()));
+
+  handleTrusted('scan-cloud-and-large', async (_event, minSizeBytes: unknown) => {
+    return registerScanResult(await scanCloudAndLarge(optionalPositiveNumber(minSizeBytes, 'minSizeBytes')));
   });
 
-  ipcMain.handle('get-os-info', async () => {
-    return await getOSInfo();
+  handleTrusted('scan-duplicates', async (_event, targetDir: unknown) => {
+    return registerScanResult(await scanDuplicates(optionalAbsolutePath(targetDir, 'targetDir')));
   });
 
-  ipcMain.handle('scan-system-junk', async () => {
-    return await scanSystemJunk();
-  });
+  handleTrusted('clean-items', async (_event, rawPaths: unknown, rawPermanently: unknown) => {
+    const requested = assertStringArray(rawPaths, 'paths');
+    const permanently = optionalBoolean(rawPermanently);
 
-  ipcMain.handle('scan-dev-junk', async () => {
-    return await scanDevJunk();
-  });
+    const allowed = requested.filter(wasReportedByScan);
+    const rejected = requested.filter((p) => !wasReportedByScan(p));
+    if (rejected.length > 0) {
+      console.warn(`[CPUTY] Refused to clean ${rejected.length} path(s) not reported by a scan`);
+    }
 
-  ipcMain.handle('scan-browsers', async () => {
-    return await scanBrowsers();
-  });
+    const res = await cleanPaths(allowed, permanently);
+    allowed.forEach(forgetScannedPath);
+    res.errors.push(...rejected.map((p) => `Skipped path not found in scan results: ${p}`));
+    res.success = res.errors.length === 0;
 
-  ipcMain.handle('scan-photos-junk', async () => {
-    return await scanPhotosJunk();
-  });
-
-  ipcMain.handle('scan-cloud-and-large', async (_event, minSizeBytes) => {
-    return await scanCloudAndLarge(minSizeBytes);
-  });
-
-  ipcMain.handle('scan-duplicates', async (_event, targetDir) => {
-    return await scanDuplicates(targetDir);
-  });
-
-  ipcMain.handle('scan-installed-apps', async () => {
-    return await scanInstalledApps();
-  });
-
-  ipcMain.handle('clean-items', async (_event, paths: string[], permanently?: boolean) => {
-    const res = await cleanPaths(paths, permanently);
-    if (res.success) {
+    if (allowed.length > 0 && res.freedBytes > 0) {
       const osInfo = await getOSInfo();
       sendDesktopNotification({
         title: '🧹 CPUTY Storage Cleaner',
-        body: `Successfully cleaned ${paths.length} items from your ${osInfo.deviceType}.`,
+        body: `Successfully cleaned ${allowed.length} items from your ${osInfo.deviceType}.`,
         category: 'clean',
       });
     }
     return res;
   });
 
+  handleTrusted('purge-ram', (_event, elevated: unknown) => purgeRAM(optionalBoolean(elevated)));
 
-  ipcMain.handle('purge-ram', async (_event, elevated?: boolean) => {
-    return await purgeRAM(elevated);
+  handleTrusted('reveal-in-finder', (_event, filePath: unknown) => {
+    const target = optionalAbsolutePath(filePath, 'filePath');
+    if (target) shell.showItemInFolder(target);
   });
 
-  ipcMain.handle('reveal-in-finder', async (_event, filePath: string) => {
-    shell.showItemInFolder(filePath);
-  });
+  handleTrusted('get-notification-settings', () => getNotificationSettings());
+  handleTrusted('update-notification-settings', (_event, settings: unknown) => saveNotificationSettings(settings));
+  handleTrusted('test-notification', () => sendTestDesktopNotification());
 
-  ipcMain.handle('launch-uninstaller', async (_event, uninstallString: string) => {
-    try {
-      if (!uninstallString || typeof uninstallString !== 'string') {
-        return { success: false, error: 'Invalid uninstaller string' };
-      }
-      exec(uninstallString, (err) => {
-        if (err) console.error('[CPUTY] Uninstaller process exited with message:', err.message);
-      });
-      return { success: true };
-    } catch (err: any) {
-      return { success: false, error: err?.message || 'Failed to launch uninstaller' };
-    }
-  });
-
-  ipcMain.handle('get-notification-settings', async () => {
-    return getNotificationSettings();
-  });
-
-  ipcMain.handle('update-notification-settings', async (_event, settings) => {
-    return saveNotificationSettings(settings);
-  });
-
-  ipcMain.handle('test-notification', async () => {
-    return sendTestDesktopNotification();
-  });
-
-  ipcMain.handle('select-folder-dialog', async () => {
+  handleTrusted('select-folder-dialog', async () => {
     if (!mainWindow) return null;
     const result = await dialog.showOpenDialog(mainWindow, {
       properties: ['openDirectory'],
@@ -227,25 +211,11 @@ app.whenReady().then(() => {
   });
 
   // Auto-Updater IPC Handlers
-  ipcMain.handle('check-for-updates', async () => {
-    return await updateManager.checkForUpdates();
-  });
-
-  ipcMain.handle('download-update', async () => {
-    return await updateManager.startDownload();
-  });
-
-  ipcMain.handle('quit-and-install-update', () => {
-    updateManager.quitAndInstall();
-  });
-
-  ipcMain.handle('get-app-version', () => {
-    return app.getVersion();
-  });
-
-  ipcMain.handle('get-update-status', () => {
-    return updateManager.getStatus();
-  });
+  handleTrusted('check-for-updates', () => updateManager.checkForUpdates());
+  handleTrusted('download-update', () => updateManager.startDownload());
+  handleTrusted('quit-and-install-update', () => updateManager.quitAndInstall());
+  handleTrusted('get-app-version', () => app.getVersion());
+  handleTrusted('get-update-status', () => updateManager.getStatus());
 
   try {
     createWindow();

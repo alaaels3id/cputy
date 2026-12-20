@@ -175,7 +175,6 @@ export interface CPUTYAPI {
   cleanItems: (paths: string[], permanently?: boolean) => Promise<{ success: boolean; freedBytes: number; errors: string[] }>;
   purgeRAM: (elevated?: boolean) => Promise<{ success: boolean; message: string }>;
   revealInFinder: (filePath: string) => Promise<void>;
-  launchUninstaller?: (uninstallString: string) => Promise<{ success: boolean; error?: string }>;
   selectFolderDialog: () => Promise<string | null>;
   getNotificationSettings: () => Promise<NotificationSettings>;
   updateNotificationSettings: (settings: Partial<NotificationSettings>) => Promise<NotificationSettings>;
