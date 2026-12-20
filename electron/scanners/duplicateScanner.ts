@@ -4,6 +4,7 @@ import * as os from 'os';
 import * as crypto from 'crypto';
 import { DuplicateGroup } from '../types';
 import { pathExists } from './fsUtils';
+import type { ProgressCallback } from '../scanProgress';
 
 interface FileInfo {
   path: string;
@@ -65,7 +66,7 @@ async function computeFullHash(filePath: string): Promise<string> {
   });
 }
 
-export async function scanDuplicates(targetDir?: string): Promise<DuplicateGroup[]> {
+export async function scanDuplicates(targetDir?: string, onProgress?: ProgressCallback): Promise<DuplicateGroup[]> {
   const home = os.homedir();
   const dirsToScan = targetDir 
     ? [targetDir] 
@@ -78,8 +79,11 @@ export async function scanDuplicates(targetDir?: string): Promise<DuplicateGroup
 
   const filesBySize = new Map<number, FileInfo[]>();
 
+  let foldersWalked = 0;
   async function walk(dir: string, depth = 0, maxDepth = 4) {
     if (depth > maxDepth) return;
+    // The number of folders is unknown while walking, so total stays 0 (indeterminate).
+    onProgress?.(++foldersWalked, 0, path.basename(dir));
     try {
       const entries = await fs.promises.readdir(dir, { withFileTypes: true });
       for (const entry of entries) {
@@ -129,7 +133,8 @@ export async function scanDuplicates(targetDir?: string): Promise<DuplicateGroup
   // Phase 2 & 3: Hash checks
   const duplicateGroups: DuplicateGroup[] = [];
 
-  for (const group of candidateGroups) {
+  for (const [groupIndex, group] of candidateGroups.entries()) {
+    onProgress?.(groupIndex, candidateGroups.length, group[0]?.name);
     const sampleHashMap = new Map<string, FileInfo[]>();
 
     for (const file of group) {

@@ -22,6 +22,7 @@ import { setupTray, destroyTray } from './trayManager';
 import { getNotificationSettings, saveNotificationSettings, sendTestDesktopNotification, sendDesktopNotification, getAppIconPath, getAppIcon } from './notificationManager';
 import { getOSInfo, isMac, isWindows } from './osChecker';
 import { updateManager } from './updateManager';
+import { withScanProgress } from './scanProgress';
 import {
   DEV_SERVER_URL,
   assertStringArray,
@@ -148,18 +149,33 @@ app.whenReady().then(() => {
   handleTrusted('get-system-stats', () => getSystemStats());
   handleTrusted('get-os-info', () => getOSInfo());
 
-  handleTrusted('scan-system-junk', async () => registerScanResult(await scanSystemJunk()));
-  handleTrusted('scan-dev-junk', async () => registerScanResult(await scanDevJunk()));
-  handleTrusted('scan-browsers', async () => registerScanResult(await scanBrowsers()));
-  handleTrusted('scan-photos-junk', async () => registerScanResult(await scanPhotosJunk()));
-  handleTrusted('scan-installed-apps', async () => registerScanResult(await scanInstalledApps()));
+  // Scans report progress to the requesting window over 'scan-progress'.
+  handleTrusted('scan-system-junk', async (event) =>
+    registerScanResult(await withScanProgress(event.sender, 'system', (report) => scanSystemJunk(report)))
+  );
+  handleTrusted('scan-dev-junk', async (event) =>
+    registerScanResult(await withScanProgress(event.sender, 'developer', (report) => scanDevJunk(report)))
+  );
+  handleTrusted('scan-browsers', async (event) =>
+    registerScanResult(await withScanProgress(event.sender, 'browsers', (report) => scanBrowsers(report)))
+  );
+  handleTrusted('scan-photos-junk', async (event) =>
+    registerScanResult(await withScanProgress(event.sender, 'photos', (report) => scanPhotosJunk(report)))
+  );
+  handleTrusted('scan-installed-apps', async (event) =>
+    registerScanResult(await withScanProgress(event.sender, 'apps', (report) => scanInstalledApps(report)))
+  );
 
-  handleTrusted('scan-cloud-and-large', async (_event, minSizeBytes: unknown) => {
-    return registerScanResult(await scanCloudAndLarge(optionalPositiveNumber(minSizeBytes, 'minSizeBytes')));
+  handleTrusted('scan-cloud-and-large', async (event, minSizeBytes: unknown) => {
+    const minSize = optionalPositiveNumber(minSizeBytes, 'minSizeBytes');
+    return registerScanResult(
+      await withScanProgress(event.sender, 'cloud_large', (report) => scanCloudAndLarge(minSize, report))
+    );
   });
 
-  handleTrusted('scan-duplicates', async (_event, targetDir: unknown) => {
-    return registerScanResult(await scanDuplicates(optionalAbsolutePath(targetDir, 'targetDir')));
+  handleTrusted('scan-duplicates', async (event, targetDir: unknown) => {
+    const dir = optionalAbsolutePath(targetDir, 'targetDir');
+    return registerScanResult(await withScanProgress(event.sender, 'duplicates', (report) => scanDuplicates(dir, report)));
   });
 
   handleTrusted('clean-items', async (_event, rawPaths: unknown, rawPermanently: unknown) => {

@@ -1,5 +1,6 @@
-import { contextBridge, ipcRenderer } from 'electron';
-import { CPUTYAPI } from './types';
+import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
+// Type-only import: the sandboxed preload may only require 'electron' at runtime.
+import type { AppUpdateStatus, CPUTYAPI, ScanProgressEvent } from './types';
 
 const api: CPUTYAPI = {
   getSystemStats: () => ipcRenderer.invoke('get-system-stats'),
@@ -20,7 +21,7 @@ const api: CPUTYAPI = {
   updateNotificationSettings: (settings) => ipcRenderer.invoke('update-notification-settings', settings),
   testNotification: () => ipcRenderer.invoke('test-notification'),
   onScanProgress: (callback) => {
-    const subscription = (_event: any, data: any) => callback(data);
+    const subscription = (_event: IpcRendererEvent, data: ScanProgressEvent) => callback(data);
     ipcRenderer.on('scan-progress', subscription);
     return () => {
       ipcRenderer.removeListener('scan-progress', subscription);
@@ -32,7 +33,7 @@ const api: CPUTYAPI = {
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
   getUpdateStatus: () => ipcRenderer.invoke('get-update-status'),
   onUpdateStatusChange: (callback) => {
-    const subscription = (_event: any, status: any) => callback(status);
+    const subscription = (_event: IpcRendererEvent, status: AppUpdateStatus) => callback(status);
     ipcRenderer.on('update-status-changed', subscription);
     return () => {
       ipcRenderer.removeListener('update-status-changed', subscription);

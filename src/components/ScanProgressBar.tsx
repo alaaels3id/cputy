@@ -1,0 +1,50 @@
+import React from 'react';
+import { Loader2 } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+import { ScanProgressSummary } from '../hooks/useScanProgress';
+
+interface ScanProgressBarProps {
+  progress: ScanProgressSummary;
+}
+
+/**
+ * Overall progress of the scans that are running, with what is being scanned right now.
+ */
+export const ScanProgressBar: React.FC<ScanProgressBarProps> = ({ progress }) => {
+  const { t } = useLanguage();
+  if (progress.activeScans.length === 0) return null;
+
+  const percent = progress.fraction === null ? null : Math.round(progress.fraction * 100);
+
+  return (
+    <div className="sticky top-0 z-20 px-8 pt-4">
+      <div
+        role="progressbar"
+        aria-label={t('scanningSystem')}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent ?? undefined}
+        className="max-w-5xl mx-auto p-3 rounded-2xl border border-mac-border bg-white/70 dark:bg-black/40 backdrop-blur-md"
+      >
+        <div className="flex items-center justify-between gap-3 text-xs">
+          <span className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 shrink-0">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            {t('scanningSystem')}
+          </span>
+          <span className="truncate text-mac-subtext font-mono text-[11px]" title={progress.currentItem}>
+            {progress.currentItem}
+          </span>
+          <span className="font-mono font-black text-slate-800 dark:text-slate-100 shrink-0">
+            {percent === null ? '…' : `${percent}%`}
+          </span>
+        </div>
+        <div className="mt-2 h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+          <div
+            className={`h-full rounded-full bg-emerald-500 transition-[width] duration-300 ${percent === null ? 'w-1/3 animate-pulse' : ''}`}
+            style={percent === null ? undefined : { width: `${percent}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};

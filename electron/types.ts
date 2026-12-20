@@ -1,3 +1,9 @@
+/**
+ * The IPC contract shared by the main process, the preload, and the renderer.
+ * This is the only definition: src/types re-exports it, so the two sides cannot drift apart.
+ * Keep this file free of runtime code and of Node or DOM types.
+ */
+
 export type ScanCategory = 
   | 'smart'
   | 'system'
@@ -9,7 +15,8 @@ export type ScanCategory =
   | 'duplicates'
   | 'uninstaller'
   | 'monitor'
-  | 'speed_test';
+  | 'speed_test'
+  | 'settings';
 
 export interface CleanableItem {
   id: string;
@@ -69,8 +76,10 @@ export interface InstalledApp {
   quietUninstallString?: string;
 }
 
+export type PlatformType = 'win32' | 'darwin' | 'linux';
+
 export interface OSInfo {
-  platform: 'win32' | 'darwin' | 'linux';
+  platform: PlatformType;
   isWindows: boolean;
   isMac: boolean;
   isLinux: boolean;
@@ -82,6 +91,15 @@ export interface OSInfo {
   defaultDiskName: string;
   defaultMountPoint: string;
   deviceType: 'PC' | 'Mac';
+}
+
+export interface DiskStats {
+  totalBytes: number;
+  usedBytes: number;
+  freeBytes: number;
+  usagePercent: number;
+  mountPoint: string;
+  diskName: string;
 }
 
 export interface SystemStats {
@@ -100,19 +118,12 @@ export interface SystemStats {
     compressedBytes?: number;
     usagePercent: number;
   };
-  storage: {
-    totalBytes: number;
-    usedBytes: number;
-    freeBytes: number;
-    usagePercent: number;
-    mountPoint: string;
-    diskName: string;
-  };
+  storage: DiskStats;
   uptime: number;
   osVersion: string;
   hostname: string;
   osInfo?: OSInfo;
-  platform?: 'win32' | 'darwin' | 'linux';
+  platform?: PlatformType;
   osType?: 'Windows' | 'macOS' | 'Linux';
 }
 
@@ -127,13 +138,17 @@ export interface NotificationSettings {
   notifyOnCleanComplete: boolean;
 }
 
-export interface CleanProgress {
-  currentFile: string;
-  cleanedBytes: number;
-  totalBytes: number;
-  percent: number;
-  status: 'scanning' | 'cleaning' | 'completed' | 'error';
-  error?: string;
+/** Scans that report progress over the `scan-progress` channel. */
+export type ScanKind = 'system' | 'developer' | 'browsers' | 'photos' | 'cloud_large' | 'duplicates' | 'apps';
+
+export interface ScanProgressEvent {
+  scan: ScanKind;
+  phase: 'started' | 'progress' | 'finished';
+  /** Units of work done so far, out of `total`; total is 0 until it is known. */
+  completed: number;
+  total: number;
+  /** Short label of what is being scanned now, e.g. a folder name. */
+  currentItem?: string;
 }
 
 export type UpdateStatusState = 'idle' | 'checking' | 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error';
@@ -187,7 +202,7 @@ export interface CPUTYAPI {
   getNotificationSettings: () => Promise<NotificationSettings>;
   updateNotificationSettings: (settings: Partial<NotificationSettings>) => Promise<NotificationSettings>;
   testNotification: () => Promise<boolean>;
-  onScanProgress: (callback: (data: { category: string; progress: number; currentItem?: string }) => void) => () => void;
+  onScanProgress: (callback: (event: ScanProgressEvent) => void) => () => void;
   checkForUpdates?: () => Promise<AppUpdateStatus>;
   startDownloadUpdate?: () => Promise<boolean>;
   quitAndInstallUpdate?: () => Promise<void>;

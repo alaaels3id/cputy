@@ -14,6 +14,8 @@ import { SpeedTestView } from './views/SpeedTestView';
 import { SettingsView } from './views/SettingsView';
 import { CleanModal } from './components/CleanModal';
 import { CleanResultBanner, CleanSummary } from './components/CleanResultBanner';
+import { ScanProgressBar } from './components/ScanProgressBar';
+import { useScanProgress } from './hooks/useScanProgress';
 import { pruneDuplicateGroups, pruneInstalledApps, pruneScanResult } from './utils/pruneResults';
 import { useLanguage } from './context/LanguageContext';
 import { 
@@ -60,6 +62,7 @@ const createMockStats = (): SystemStats => {
 export const App: React.FC = () => {
   const [currentCategory, setCurrentCategory] = useState<ScanCategory>('smart');
   const [isScanning, setIsScanning] = useState(false);
+  const scanProgress = useScanProgress();
   const [systemStats, setSystemStats] = useState<SystemStats | null>(null);
 
   // Scanned Results
@@ -363,6 +366,7 @@ export const App: React.FC = () => {
         />
 
         <main className="flex-1 overflow-y-auto pb-12">
+          <ScanProgressBar progress={scanProgress} />
           {lastCleanSummary && (
             <CleanResultBanner summary={lastCleanSummary} onDismiss={() => setLastCleanSummary(null)} />
           )}
