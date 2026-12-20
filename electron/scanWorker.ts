@@ -14,6 +14,11 @@ import { scanCloudAndLarge } from './scanners/cloudAndLargeScanner';
 import { scanDuplicates } from './scanners/duplicateScanner';
 import { scanInstalledApps } from './scanners/uninstallerScanner';
 
+// Electron's fs treats every .asar file as a folder. Other Electron apps in /Applications ship
+// one, so scans would walk inside the archive instead of counting its size on disk (and slower).
+// Set after the imports above: this file and its modules are themselves loaded from app.asar.
+process.noAsar = true;
+
 // The arguments were validated in the main process before they were sent here.
 const runners: Record<ScanKind, (report: ProgressCallback, args: unknown[]) => Promise<unknown>> = {
   system: (report) => scanSystemJunk(report),
