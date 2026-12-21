@@ -63,7 +63,7 @@ export const SystemJunkView: React.FC<SystemJunkViewProps> = ({
     });
   };
 
-  const toggleSubSelect = (sub: CleanableItem, parent: CleanableItem) => {
+  const toggleSubSelect = (sub: CleanableItem) => {
     setSelectedItemIds((prev) => {
       const next = new Set(prev);
       if (next.has(sub.id)) {
@@ -210,7 +210,7 @@ export const SystemJunkView: React.FC<SystemJunkViewProps> = ({
                         <div key={sub.id} className="py-2.5 flex items-center justify-between text-xs">
                           <div className="flex items-center gap-3 min-w-0">
                             <button
-                              onClick={() => toggleSubSelect(sub, item)}
+                              onClick={() => toggleSubSelect(sub)}
                               className="text-emerald-500 cursor-pointer"
                             >
                               {isSubSelected ? (

@@ -204,7 +204,7 @@ export async function purgeSystemRAM(elevated = false): Promise<{ success: boole
         success: true,
         message: 'Windows memory working sets and garbage collection successfully optimized.',
       };
-    } catch (err: any) {
+    } catch {
       return {
         success: true,
         message: 'System memory optimization completed.',

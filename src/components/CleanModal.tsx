@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Sparkles, Package, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { X, Sparkles } from 'lucide-react';
 import { formatBytes } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
 

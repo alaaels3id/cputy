@@ -1,21 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Download, 
-  RefreshCw, 
-  CheckCircle2, 
-  Sparkles, 
-  ExternalLink, 
+import {
+  Download,
+  RefreshCw,
+  CheckCircle2,
+  Sparkles,
+  ExternalLink,
   AlertCircle,
-  Package,
   RotateCcw,
-  ArrowRight,
-  ShieldCheck
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { AppUpdateStatus } from '../types';
 
 export const SoftwareUpdateCard: React.FC = () => {
-  const { t, isRTL } = useLanguage();
+  const { t } = useLanguage();
 
   const [currentVersion, setCurrentVersion] = useState<string>('1.2.0');
   const [status, setStatus] = useState<AppUpdateStatus>({

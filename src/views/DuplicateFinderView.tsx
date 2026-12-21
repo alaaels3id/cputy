@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { 
-  Copy, 
-  FolderOpen, 
-  ExternalLink, 
-  CheckSquare, 
-  Square, 
-  Sparkles, 
-  Layers, 
+import {
+  Copy,
+  FolderOpen,
+  ExternalLink,
+  CheckSquare,
+  Square,
+  Sparkles,
+  Layers,
   CheckCheck,
-  RotateCw
 } from 'lucide-react';
 import { DuplicateGroup } from '../types';
 import { formatBytes, formatTimeAgo } from '../utils/formatters';

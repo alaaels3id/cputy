@@ -38,7 +38,6 @@ const CircularGauge: React.FC<{
   size = 110,
   strokeWidth = 9,
   gradientId,
-  label,
   sublabel,
 }) => {
   const radius = (size - strokeWidth * 2) / 2;

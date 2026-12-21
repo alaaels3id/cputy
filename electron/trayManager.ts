@@ -1,4 +1,4 @@
-import { app, Tray, Menu, nativeImage, NativeImage, BrowserWindow, Notification } from 'electron';
+import { app, Tray, Menu, nativeImage, NativeImage, BrowserWindow } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import { getSystemStats, purgeRAM, startSystemMonitor, stopSystemMonitor } from './scanners/systemMonitor';
