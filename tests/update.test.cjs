@@ -1,4 +1,4 @@
-// Tests for electron/update/*: release notes text and the unsigned macOS self-update.
+// Tests for electron/update/releaseNotes.ts and selfUpdateCore.ts (neither needs Electron).
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { releaseNotesToText } = require('../dist-electron/update/releaseNotes.js');
-const { isDeveloperIdSigned, pickMacZip, currentAppBundle, parseUpdateFiles, SWAP_SCRIPT } = require('../dist-electron/update/macSelfUpdate.js');
+const { isDeveloperIdSigned, pickMacZip, currentAppBundle, parseUpdateFiles, SWAP_SCRIPT } = require('../dist-electron/update/selfUpdateCore.js');
 
 describe('releaseNotesToText', () => {
   test('turns GitHub HTML into lines with bullets', () => {
