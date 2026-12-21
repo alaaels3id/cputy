@@ -78,6 +78,9 @@ export interface InstalledApp {
 
 export type PlatformType = 'win32' | 'darwin' | 'linux';
 
+/** Whether macOS lets the app read protected folders (Mail, Messages, Safari, other apps' data). */
+export type FullDiskAccessStatus = 'granted' | 'denied' | 'unknown' | 'not-applicable';
+
 export interface OSInfo {
   platform: PlatformType;
   isWindows: boolean;
@@ -209,6 +212,9 @@ export interface CPUTYAPI {
   startDownloadUpdate?: () => Promise<boolean>;
   quitAndInstallUpdate?: () => Promise<void>;
   getAppVersion?: () => Promise<string>;
+  getFullDiskAccessStatus: () => Promise<FullDiskAccessStatus>;
+  openFullDiskAccessSettings: () => Promise<void>;
+  openLogsFolder: () => Promise<void>;
   getUpdateStatus?: () => Promise<AppUpdateStatus>;
   onUpdateStatusChange?: (callback: (status: AppUpdateStatus) => void) => () => void;
 }

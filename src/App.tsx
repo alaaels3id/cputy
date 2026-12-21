@@ -15,6 +15,8 @@ import { SettingsView } from './views/SettingsView';
 import { CleanModal } from './components/CleanModal';
 import { CleanResultBanner, CleanSummary } from './components/CleanResultBanner';
 import { ScanProgressBar } from './components/ScanProgressBar';
+import { FullDiskAccessNotice } from './components/FullDiskAccessNotice';
+import { useFullDiskAccess } from './hooks/useFullDiskAccess';
 import { useScanProgress } from './hooks/useScanProgress';
 import { pruneDuplicateGroups, pruneInstalledApps, pruneScanResult } from './utils/pruneResults';
 import { useLanguage } from './context/LanguageContext';
@@ -63,6 +65,7 @@ export const App: React.FC = () => {
   const [currentCategory, setCurrentCategory] = useState<ScanCategory>('smart');
   const [isScanning, setIsScanning] = useState(false);
   const scanProgress = useScanProgress();
+  const fullDiskAccess = useFullDiskAccess();
   const [systemStats, setSystemStats] = useState<SystemStats | null>(null);
 
   // Scanned Results
@@ -368,6 +371,12 @@ export const App: React.FC = () => {
 
         <main className="flex-1 overflow-y-auto pb-12">
           <ScanProgressBar progress={scanProgress} onCancel={() => window.cputyAPI?.cancelScans()} />
+          {fullDiskAccess.showNotice && (
+            <FullDiskAccessNotice
+              onOpenSettings={() => window.cputyAPI?.openFullDiskAccessSettings()}
+              onDismiss={fullDiskAccess.dismiss}
+            />
+          )}
           {lastCleanSummary && (
             <CleanResultBanner summary={lastCleanSummary} onDismiss={() => setLastCleanSummary(null)} />
           )}

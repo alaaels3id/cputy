@@ -3,7 +3,7 @@ import * as path from 'path';
 import * as os from 'os';
 import * as crypto from 'crypto';
 import { CleanableItem, ScanResult } from '../types';
-import { getPathSize, pathExists } from './fsUtils';
+import { allocatedSize, getPathSize, pathExists } from './fsUtils';
 import { ProgressCallback, stepProgress } from '../scanProgress';
 
 export async function scanCloudAndLarge(
@@ -91,13 +91,14 @@ export async function scanCloudAndLarge(
             await walkDir(fullPath, depth + 1, maxDepth, step);
           } else if (entry.isFile() && !entry.isSymbolicLink()) {
             const stat = await fs.promises.stat(fullPath);
-            if (stat.size >= minSizeBytes) {
+            const size = allocatedSize(stat);
+            if (size >= minSizeBytes) {
               largeFileItems.push({
                 id: `large_${crypto.createHash('sha256').update(fullPath).digest('hex').slice(0, 16)}`,
                 name: entry.name,
                 category: 'large_files',
                 path: fullPath,
-                size: stat.size,
+                size,
                 selected: false,
                 safeToDelete: false, // Require user manual verification
                 description: `Large file in ${path.dirname(fullPath).replace(home, '~')}`,

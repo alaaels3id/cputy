@@ -10,6 +10,7 @@ const {
   formatBytes,
   isStrictlyInside,
   isPathSafe,
+  childPath,
 } = require('../dist-electron/scanners/fsUtils.js');
 
 const isPosix = process.platform !== 'win32';
@@ -22,6 +23,12 @@ after(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+/** What the file occupies on disk, the value getPathSize reports. */
+function onDisk(file) {
+  const stats = fs.statSync(file);
+  return process.platform === 'win32' ? stats.size : stats.blocks * 512;
+}
+
 function writeFile(relPath, bytes) {
   const full = path.join(root, relPath);
   fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -30,35 +37,59 @@ function writeFile(relPath, bytes) {
 }
 
 describe('getPathSize', () => {
-  test('returns the size of a single file', async () => {
+  test('returns the on-disk size of a single file', async () => {
     const file = writeFile('single/a.bin', 1234);
-    assert.equal(await getPathSize(file), 1234);
+    assert.equal(await getPathSize(file), onDisk(file));
+    assert.ok(onDisk(file) >= 1234, 'a file takes at least its length on disk');
   });
 
   test('sums every file in nested folders', async () => {
-    writeFile('nested/a.bin', 100);
-    writeFile('nested/sub/b.bin', 200);
-    writeFile('nested/sub/deeper/c.bin', 300);
-    assert.equal(await getPathSize(path.join(root, 'nested')), 600);
+    const files = [writeFile('nested/a.bin', 100), writeFile('nested/sub/b.bin', 200), writeFile('nested/sub/deeper/c.bin', 300)];
+    const expected = files.reduce((total, file) => total + onDisk(file), 0);
+    assert.equal(await getPathSize(path.join(root, 'nested')), expected);
   });
 
   test('counts files deeper than 6 levels', async () => {
-    writeFile(path.join('deep', ...Array.from({ length: 10 }, (_, i) => `d${i}`), 'x.bin'), 500);
-    assert.equal(await getPathSize(path.join(root, 'deep')), 500);
+    const file = writeFile(path.join('deep', ...Array.from({ length: 10 }, (_, i) => `d${i}`), 'x.bin'), 500);
+    assert.equal(await getPathSize(path.join(root, 'deep')), onDisk(file));
   });
 
   test('stops at maxDepth when one is given', async () => {
-    writeFile('limited/top.bin', 10);
+    const top = writeFile('limited/top.bin', 10);
     writeFile('limited/l1/l2/l3/below.bin', 20);
-    assert.equal(await getPathSize(path.join(root, 'limited'), 1), 10);
+    assert.equal(await getPathSize(path.join(root, 'limited'), 1), onDisk(top));
+  });
+
+  test('counts only the written part of a sparse file', { skip: !isPosix }, async () => {
+    const file = path.join(root, 'sparse/disk.img');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, Buffer.alloc(4096, 1));
+    fs.truncateSync(file, 100 * 1024 * 1024); // 100 MB long, almost all of it never written
+    const size = await getPathSize(file);
+    assert.equal(size, onDisk(file));
+    assert.ok(size < 10 * 1024 * 1024, `expected well under 100 MB on disk, got ${size}`);
+  });
+
+  test('counts a file with several hard links once', { skip: !isPosix }, async () => {
+    const file = writeFile('hardlinks/original.bin', 50_000);
+    fs.linkSync(file, path.join(root, 'hardlinks/second-name.bin'));
+    fs.mkdirSync(path.join(root, 'hardlinks/sub'));
+    fs.linkSync(file, path.join(root, 'hardlinks/sub/third-name.bin'));
+    assert.equal(await getPathSize(path.join(root, 'hardlinks')), onDisk(file));
+  });
+
+  test('walks a wide folder without running out of file handles', async () => {
+    const files = Array.from({ length: 3000 }, (_, i) => writeFile(`wide/d${i % 30}/f${i}.bin`, 10));
+    const expected = files.reduce((total, file) => total + onDisk(file), 0);
+    assert.equal(await getPathSize(path.join(root, 'wide')), expected);
   });
 
   test('does not follow symlinks', { skip: !isPosix }, async () => {
     const outside = writeFile('outside/big.bin', 10_000);
-    writeFile('withlink/own.bin', 50);
+    const own = writeFile('withlink/own.bin', 50);
     fs.symlinkSync(outside, path.join(root, 'withlink/link.bin'));
     fs.symlinkSync(path.dirname(outside), path.join(root, 'withlink/linkdir'));
-    assert.equal(await getPathSize(path.join(root, 'withlink')), 50);
+    assert.equal(await getPathSize(path.join(root, 'withlink')), onDisk(own));
   });
 
   test('returns 0 for a path that does not exist', async () => {
@@ -137,5 +168,20 @@ describe('isPathSafe', { skip: !isPosix && 'macOS/Linux paths' }, () => {
   test('resolves .. before checking', () => {
     assert.equal(isPathSafe(path.join(home, 'Library/Caches/../../Documents')), false);
     assert.equal(isPathSafe('/Applications/../System/x'), false);
+  });
+});
+
+describe('childPath', () => {
+  const parent = path.join(os.tmpdir(), 'Library', 'Application Support');
+
+  test('joins a plain name onto its parent', () => {
+    assert.equal(childPath(parent, 'com.example.app'), path.join(parent, 'com.example.app'));
+    assert.equal(childPath(parent, 'My App'), path.join(parent, 'My App'));
+  });
+
+  test('refuses names that would leave the parent folder', () => {
+    for (const name of ['', '.', '..', '../../Documents', 'a/b', '..\\..\\x', 'evil\0name']) {
+      assert.equal(childPath(parent, name), null, JSON.stringify(name));
+    }
   });
 });

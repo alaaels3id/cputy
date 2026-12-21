@@ -14,6 +14,7 @@ import {
   Send,
   CheckCircle2,
   Info,
+  FileText,
 } from 'lucide-react';
 import { useTheme, Theme } from '../context/ThemeContext';
 import { FontSelector } from '../components/FontSelector';
@@ -172,7 +173,7 @@ const SectionCard: React.FC<{
   subtitle: string;
   iconBg: string;
   iconColor: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
   headerAction?: React.ReactNode;
 }> = ({ icon: Icon, title, subtitle, iconBg, iconColor, children, headerAction }) => (
   <div className="p-6 rounded-3xl cputy-card border border-mac-border space-y-5 shadow-xs">
@@ -511,6 +512,23 @@ export const SettingsView: React.FC = () => {
 
         {/* ── Software Updates ── */}
         <SoftwareUpdateCard />
+
+        {/* ── Diagnostics ── */}
+        <SectionCard
+          icon={FileText}
+          title={t('diagnosticsTitle')}
+          subtitle={t('diagnosticsSubtitle')}
+          iconBg="bg-slate-500/15"
+          iconColor="text-slate-600 dark:text-slate-300"
+          headerAction={
+            <button
+              onClick={() => window.cputyAPI?.openLogsFolder()}
+              className="px-4 py-2 rounded-xl text-xs font-bold border border-mac-border text-slate-800 dark:text-slate-100 hover:bg-slate-500/10 transition-colors"
+            >
+              {t('openLogsFolder')}
+            </button>
+          }
+        />
 
       </div>
     </div>
