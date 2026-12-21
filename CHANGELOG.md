@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.7.1] - 2026-12-21
+
+### Fixed
+- **Uninstalling App Store and installer apps works.** Apps such as WhatsApp and Zoom belong to the system, and macOS protects sandboxed apps' folders, so removing them failed with "permission denied". CPUTY now moves such items to the Trash through Finder: macOS asks for your administrator password in its own dialog (CPUTY never sees it), and the first time it asks whether CPUTY may control Finder.
+- A permanent delete is no longer started on an item that cannot be fully removed, so an app is never left half deleted; such items go to the Trash instead, and the result says so.
+
+---
+
 ## [1.7.0] - 2026-12-21
 
 ### Added
