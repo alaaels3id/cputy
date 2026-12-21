@@ -1,6 +1,7 @@
 import { app, Tray, Menu, nativeImage, NativeImage, BrowserWindow } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
+import { formatTrayPercent } from './trayTitle';
 import { getSystemStats, purgeRAM, startSystemMonitor, stopSystemMonitor } from './scanners/systemMonitor';
 
 import { sendDesktopNotification, checkSystemThresholdAlerts } from './notificationManager';
@@ -140,7 +141,7 @@ export function setupTray(getMainWindow: () => BrowserWindow | null): Tray | nul
       // Display live real-time CPU % directly on the macOS menu bar
       if (tray) {
         if (process.platform === 'darwin' && typeof tray.setTitle === 'function') {
-          tray.setTitle(` ${lastCpuUsage}%`, { fontType: 'monospacedDigit' });
+          tray.setTitle(` ${formatTrayPercent(lastCpuUsage)}`, { fontType: 'monospacedDigit' });
         }
         const tip = `CPUTY - CPU: ${lastCpuUsage}% | RAM: ${lastMemUsedStr} / ${lastMemTotalStr} (${lastMemUsage}%) | Disk: ${lastStorageFreeStr}`;
         try {
