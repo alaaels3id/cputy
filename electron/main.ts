@@ -19,7 +19,17 @@ import { cancelScans, withScanProgress } from './scanProgress';
 import { runScanInWorker, stopScanWorker } from './scanWorkerHost';
 import { FULL_DISK_ACCESS_SETTINGS_URL, getFullDiskAccessStatus } from './permissions';
 import { getLogDirectory, initLogging } from './logger';
-import type { DuplicateGroup, InstalledApp, ScanKind, ScanResult, StorageFolder, StorageMap } from './types';
+import type { DuplicateGroup, InstalledApp, ScanKind, ScanResult, StorageFolder, StorageMap, TrashStorageResult } from './types';
+import {
+  forgetStorageItem,
+  isTrashableStoragePath,
+  registerStorageFolder,
+  registerStorageMap,
+  shownSize,
+  wasShownByStorageMap,
+} from './storage/storageTrash';
+import { applyTrashed } from './storage/applyTrashed';
+import { pathExists } from './scanners/fsUtils';
 import {
   DEV_SERVER_URL,
   assertStringArray,
@@ -169,17 +179,18 @@ app.whenReady().then(() => {
     return registerScanResult(await runScan<DuplicateGroup[]>(event.sender, 'duplicates', [dir]));
   });
 
-  // Storage map: read-only, so nothing it returns is registered for deletion. The last map is
-  // saved so the page opens with it at once.
+  // Storage map. Its items are never registered with the cleaners' allowlist: they can only be
+  // moved to the Trash through trash-storage-items, under stricter rules (storage/storageTrash.ts).
+  // The last map is saved so the page opens with it at once.
   const storageMapFile = () => path.join(app.getPath('userData'), 'storage-map.json');
   handleTrusted('scan-storage', async (event) => {
-    const map = await runScan<StorageMap>(event.sender, 'storage');
+    const map = registerStorageMap(await runScan<StorageMap>(event.sender, 'storage'));
     fs.promises.writeFile(storageMapFile(), JSON.stringify(map)).catch((err) => console.warn('[CPUTY] Could not save the storage map:', err));
     return map;
   });
   handleTrusted('get-saved-storage-map', async () => {
     try {
-      return JSON.parse(await fs.promises.readFile(storageMapFile(), 'utf8')) as StorageMap;
+      return registerStorageMap(JSON.parse(await fs.promises.readFile(storageMapFile(), 'utf8')) as StorageMap);
     } catch {
       return null;
     }
@@ -187,7 +198,35 @@ app.whenReady().then(() => {
   handleTrusted('list-storage-folder', async (event, folderPath: unknown) => {
     const folder = optionalAbsolutePath(folderPath, 'folderPath');
     if (!folder) throw new Error('folderPath is required');
-    return runScan<StorageFolder>(event.sender, 'storage_folder', [folder]);
+    return registerStorageFolder(await runScan<StorageFolder>(event.sender, 'storage_folder', [folder]));
+  });
+  handleTrusted('trash-storage-items', async (_event, rawPaths: unknown): Promise<TrashStorageResult> => {
+    const requested = assertStringArray(rawPaths, 'paths', 1000);
+    const result: TrashStorageResult = { trashed: [], errors: [] };
+    for (const target of requested) {
+      if (!wasShownByStorageMap(target) || !isTrashableStoragePath(target)) {
+        result.errors.push(`Not allowed: ${target}`);
+        continue;
+      }
+      try {
+        // A path that is already gone counts as trashed, so the map drops it.
+        if (await pathExists(target)) await shell.trashItem(target);
+        result.trashed.push({ path: target, size: shownSize(target) });
+        forgetStorageItem(target);
+      } catch (err) {
+        result.errors.push(`${target}: ${(err as Error).message}`);
+      }
+    }
+    if (result.trashed.length > 0) {
+      // Keep the saved map in step, so reopening the page does not show the items again.
+      try {
+        const saved = JSON.parse(await fs.promises.readFile(storageMapFile(), 'utf8')) as StorageMap;
+        await fs.promises.writeFile(storageMapFile(), JSON.stringify(applyTrashed(saved, result.trashed)));
+      } catch {
+        // No saved map yet: nothing to update.
+      }
+    }
+    return result;
   });
 
   handleTrusted('cancel-scans', (event) => cancelScans(event.sender));

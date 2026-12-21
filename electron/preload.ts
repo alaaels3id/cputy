@@ -38,6 +38,7 @@ const api: CPUTYAPI = {
   scanStorage: () => ipcRenderer.invoke('scan-storage'),
   getSavedStorageMap: () => ipcRenderer.invoke('get-saved-storage-map'),
   listStorageFolder: (folderPath) => ipcRenderer.invoke('list-storage-folder', folderPath),
+  trashStorageItems: (paths) => ipcRenderer.invoke('trash-storage-items', paths),
   getUpdateStatus: () => ipcRenderer.invoke('get-update-status'),
   onUpdateStatusChange: (callback) => {
     const subscription = (_event: IpcRendererEvent, status: AppUpdateStatus) => callback(status);

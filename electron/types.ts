@@ -184,6 +184,14 @@ export interface StorageEntry {
   path: string;
   size: number;
   isDirectory: boolean;
+  /** Set by the main process: whether this item may be moved to the Trash from the map. */
+  trashable?: boolean;
+}
+
+export interface TrashStorageResult {
+  /** Items now in the Trash (or already gone), with the size the map showed for them. */
+  trashed: Array<{ path: string; size: number }>;
+  errors: string[];
 }
 
 export interface StorageCategory {
@@ -289,6 +297,7 @@ export interface CPUTYAPI {
   scanStorage: () => Promise<StorageMap>;
   getSavedStorageMap: () => Promise<StorageMap | null>;
   listStorageFolder: (folderPath: string) => Promise<StorageFolder>;
+  trashStorageItems: (paths: string[]) => Promise<TrashStorageResult>;
   getUpdateStatus?: () => Promise<AppUpdateStatus>;
   onUpdateStatusChange?: (callback: (status: AppUpdateStatus) => void) => () => void;
 }

@@ -26,6 +26,18 @@ interface StorageMapText {
   emptyFolder: string;
   otherSmall: string;
   unmeasuredGrant: string;
+  select: (name: string) => string;
+  selectedSummary: (count: number, size: string) => string;
+  clearSelection: string;
+  moveToTrash: string;
+  movingToTrash: string;
+  cancel: string;
+  confirmTitle: string;
+  confirmBody: string;
+  andMore: (count: number) => string;
+  trashedNotice: (count: number, size: string) => string;
+  trashErrors: (count: number) => string;
+  dismiss: string;
   measurement: Record<StorageMeasurement, string>;
   categories: Record<StorageCategoryId, { name: string; description: string }>;
 }
@@ -55,6 +67,18 @@ export const STORAGE_MAP_TEXT: Record<Language, StorageMapText> = {
     emptyFolder: 'Nothing to show in this folder.',
     otherSmall: 'Other',
     unmeasuredGrant: 'Grant Full Disk Access',
+    select: (name) => `Select ${name}`,
+    selectedSummary: (count, size) => `${count} item${count === 1 ? '' : 's'} selected · ${size}`,
+    clearSelection: 'Clear',
+    moveToTrash: 'Move to Trash',
+    movingToTrash: 'Moving…',
+    cancel: 'Cancel',
+    confirmTitle: 'Move these items to the Trash?',
+    confirmBody: 'You can put them back from the Trash. The space is freed when you empty the Trash.',
+    andMore: (count) => `and ${count} more`,
+    trashedNotice: (count, size) => `Moved ${count} item${count === 1 ? '' : 's'} (${size}) to the Trash. Empty the Trash to free the space.`,
+    trashErrors: (count) => `${count} item${count === 1 ? '' : 's'} could not be moved.`,
+    dismiss: 'Dismiss',
     measurement: {
       volume: 'From the volume',
       walked: 'Measured',
@@ -105,6 +129,18 @@ export const STORAGE_MAP_TEXT: Record<Language, StorageMapText> = {
     emptyFolder: 'مفيش حاجة تتعرض في الفولدر ده.',
     otherSmall: 'أخرى',
     unmeasuredGrant: 'فعّل الوصول الكامل للقرص',
+    select: (name) => `اختار ${name}`,
+    selectedSummary: (count, size) => `${count} عنصر متحدد · ${size}`,
+    clearSelection: 'إلغاء التحديد',
+    moveToTrash: 'انقل لسلة المهملات',
+    movingToTrash: 'جاري النقل…',
+    cancel: 'إلغاء',
+    confirmTitle: 'تنقل العناصر دي لسلة المهملات؟',
+    confirmBody: 'تقدر ترجّعها من سلة المهملات. المساحة بتفضى لما تفضّي السلة.',
+    andMore: (count) => `و${count} كمان`,
+    trashedNotice: (count, size) => `اتنقل ${count} عنصر (${size}) لسلة المهملات. فضّي السلة عشان المساحة تفضى.`,
+    trashErrors: (count) => `${count} عنصر ما اتنقلش.`,
+    dismiss: 'إخفاء',
     measurement: {
       volume: 'من الـ volume',
       walked: 'متقاس',

@@ -1,9 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, FolderOpen, HardDrive, Loader2, PieChart, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, FolderOpen, HardDrive, Loader2, PieChart, ShieldAlert, Trash2, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { formatBytes } from '../utils/formatters';
 import type { StorageCategory, StorageCategoryId, StorageEntry, StorageFolder, StorageMap } from '../types';
 import { STORAGE_MAP_TEXT } from './storageMap/text';
+import { applyTrashed, type TrashedItem } from '../../electron/storage/applyTrashed';
+
+type FolderView = { path: string; folder: StorageFolder | null };
+
+/** Drops trashed items from the open folders and takes their size off every folder holding them. */
+function removeFromFolders(stack: FolderView[], trashed: TrashedItem[]): FolderView[] {
+  return stack.map((view) => {
+    if (!view.folder) return view;
+    const inside = trashed.filter((item) => item.path.startsWith(view.path.endsWith('/') ? view.path : `${view.path}/`));
+    if (inside.length === 0) return view;
+    const removed = new Set(inside.map((item) => item.path));
+    const size = Math.max(0, view.folder.size - inside.reduce((total, item) => total + item.size, 0));
+    return { ...view, folder: { ...view.folder, size, children: view.folder.children.filter((child) => !removed.has(child.path)) } };
+  });
+}
 
 /**
  * Colors follow the category, never its rank (dataviz skill: validated categorical palette, both
@@ -74,7 +89,11 @@ export const StorageMapView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<StorageCategoryId | null>(null);
   const [hovered, setHovered] = useState<StorageCategoryId | 'free' | null>(null);
-  const [folderStack, setFolderStack] = useState<Array<{ path: string; folder: StorageFolder | null }>>([]);
+  const [folderStack, setFolderStack] = useState<FolderView[]>([]);
+  const [selected, setSelected] = useState<Map<string, StorageEntry>>(new Map());
+  const [confirming, setConfirming] = useState(false);
+  const [trashing, setTrashing] = useState(false);
+  const [notice, setNotice] = useState<{ count: number; size: number; failed: number } | null>(null);
 
   useEffect(() => {
     window.cputyAPI?.getSavedStorageMap().then((saved) => saved && setMap((current) => current ?? saved));
@@ -91,6 +110,8 @@ export const StorageMapView: React.FC = () => {
     try {
       setMap(await window.cputyAPI.scanStorage());
       setFolderStack([]);
+      setSelected(new Map());
+      setNotice(null);
     } catch (err) {
       // A cancelled scan keeps the previous map without an error.
       if (!/Scan cancelled/.test(String(err))) setError(String(err));
@@ -110,6 +131,42 @@ export const StorageMapView: React.FC = () => {
   }, []);
 
   const reveal = (targetPath: string) => window.cputyAPI?.revealInFinder(targetPath);
+
+  const toggle = useCallback((entry: StorageEntry) => {
+    setSelected((current) => {
+      const next = new Map(current);
+      if (next.has(entry.path)) next.delete(entry.path);
+      else next.set(entry.path, entry);
+      return next;
+    });
+  }, []);
+
+  // A selected folder already includes anything selected inside it: count it once.
+  const selection = useMemo(() => {
+    const entries = [...selected.values()];
+    return entries.filter((entry) => !entries.some((other) => other !== entry && entry.path.startsWith(`${other.path}/`)));
+  }, [selected]);
+  const selectedBytes = selection.reduce((total, entry) => total + entry.size, 0);
+
+  const moveToTrash = useCallback(async () => {
+    setTrashing(true);
+    try {
+      const result = await window.cputyAPI.trashStorageItems(selection.map((entry) => entry.path));
+      setMap((current) => (current ? applyTrashed(current, result.trashed) : current));
+      setFolderStack((stack) => removeFromFolders(stack, result.trashed));
+      setSelected(new Map());
+      setNotice({
+        count: result.trashed.length,
+        size: result.trashed.reduce((total, item) => total + item.size, 0),
+        failed: result.errors.length,
+      });
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setTrashing(false);
+      setConfirming(false);
+    }
+  }, [selection]);
   const Forward = isRTL ? ChevronLeft : ChevronRight;
   const Back = isRTL ? ChevronRight : ChevronLeft;
 
@@ -140,6 +197,18 @@ export const StorageMapView: React.FC = () => {
           <span>{scanning ? text.scanning : map ? text.rescan : text.scan}</span>
         </button>
       </div>
+
+      {notice && (
+        <div role="status" className="p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-3">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span className="flex-1">
+            {notice.count > 0 && text.trashedNotice(notice.count, formatBytes(notice.size))} {notice.failed > 0 && text.trashErrors(notice.failed)}
+          </span>
+          <button onClick={() => setNotice(null)} aria-label={text.dismiss} className="p-1 rounded-lg hover:bg-emerald-500/10">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {error && (
         <div role="alert" className="p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-xs font-semibold text-rose-600 dark:text-rose-300">
@@ -269,6 +338,8 @@ export const StorageMapView: React.FC = () => {
                       onOpen={openFolder}
                       onReveal={reveal}
                       isRTL={isRTL}
+                      selected={selected}
+                      onToggle={toggle}
                     />
                   )}
                 </>
@@ -343,6 +414,8 @@ export const StorageMapView: React.FC = () => {
                         onOpen={openFolder}
                         onReveal={reveal}
                         isRTL={isRTL}
+                        selected={selected}
+                        onToggle={toggle}
                       />
                     </div>
                   )}
@@ -351,6 +424,57 @@ export const StorageMapView: React.FC = () => {
             })}
           </div>
         </>
+      )}
+      {selection.length > 0 && (
+        <div className="sticky bottom-4 z-20 p-3 ps-5 rounded-2xl cputy-card border border-mac-border shadow-xl flex items-center gap-3 backdrop-blur-xl">
+          <span className="text-xs font-bold text-slate-900 dark:text-white flex-1">
+            {text.selectedSummary(selection.length, formatBytes(selectedBytes))}
+          </span>
+          <button onClick={() => setSelected(new Map())} className="px-3 py-2 rounded-xl text-xs font-semibold text-mac-subtext hover:bg-slate-500/10">
+            {text.clearSelection}
+          </button>
+          <button
+            onClick={() => setConfirming(true)}
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-500 hover:bg-rose-600 text-white flex items-center gap-2"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            {text.moveToTrash}
+          </button>
+        </div>
+      )}
+
+      {confirming && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="storage-trash-title">
+          <div className="w-full max-w-md p-6 rounded-3xl cputy-card border border-mac-border shadow-2xl space-y-4 bg-mac-card">
+            <h3 id="storage-trash-title" className="text-base font-black text-slate-900 dark:text-white">{text.confirmTitle}</h3>
+            <ul className="space-y-1 max-h-48 overflow-y-auto">
+              {selection.slice(0, 8).map((entry) => (
+                <li key={entry.path} className="flex items-center gap-3 text-xs">
+                  <span className="flex-1 truncate font-semibold text-slate-800 dark:text-slate-100" dir="ltr" title={entry.path}>
+                    {home && entry.path.startsWith(home) ? `~${entry.path.slice(home.length)}` : entry.path}
+                  </span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white shrink-0" dir="ltr">{formatBytes(entry.size)}</span>
+                </li>
+              ))}
+              {selection.length > 8 && <li className="text-xs text-mac-subtext">{text.andMore(selection.length - 8)}</li>}
+            </ul>
+            <p className="text-[11px] text-mac-subtext leading-relaxed">{text.confirmBody}</p>
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setConfirming(false)} disabled={trashing} className="px-4 py-2 rounded-xl text-xs font-semibold border border-mac-border text-slate-800 dark:text-slate-100 hover:bg-slate-500/10">
+                {text.cancel}
+              </button>
+              <button
+                onClick={moveToTrash}
+                disabled={trashing}
+                autoFocus
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-500 hover:bg-rose-600 disabled:opacity-60 text-white flex items-center gap-2"
+              >
+                {trashing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                {trashing ? text.movingToTrash : `${text.moveToTrash} (${formatBytes(selectedBytes)})`}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -365,13 +489,26 @@ interface ItemListProps {
   onOpen: (path: string) => void;
   onReveal: (path: string) => void;
   isRTL: boolean;
+  selected: Map<string, StorageEntry>;
+  onToggle: (entry: StorageEntry) => void;
 }
 
 /** Items of a category or folder, with a bar relative to their parent's total. */
-const ItemList: React.FC<ItemListProps> = ({ items, total, home, text, Forward, onOpen, onReveal, isRTL }) => (
+const ItemList: React.FC<ItemListProps> = ({ items, total, home, text, Forward, onOpen, onReveal, isRTL, selected, onToggle }) => (
   <ul className="space-y-1">
     {items.map((item) => (
-      <li key={item.path} className="group flex items-center gap-3 p-2 rounded-xl hover:bg-slate-500/5">
+      <li key={item.path} className={`group flex items-center gap-3 p-2 rounded-xl hover:bg-slate-500/5 ${selected.has(item.path) ? 'bg-rose-500/5' : ''}`}>
+        {item.trashable ? (
+          <input
+            type="checkbox"
+            checked={selected.has(item.path)}
+            onChange={() => onToggle(item)}
+            aria-label={text.select(item.name)}
+            className="w-3.5 h-3.5 shrink-0 accent-rose-500 cursor-pointer"
+          />
+        ) : (
+          <span className="w-3.5 shrink-0" />
+        )}
         <FolderOpen className={`w-4 h-4 shrink-0 ${item.isDirectory ? 'text-sky-500' : 'text-mac-subtext opacity-40'}`} />
         <div className="min-w-0 flex-1">
           <p className={`text-xs font-semibold text-slate-800 dark:text-slate-100 truncate ${isRTL ? 'text-right' : ''}`} dir="ltr" title={item.path}>
