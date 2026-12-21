@@ -16,6 +16,7 @@ export type ScanCategory =
   | 'uninstaller'
   | 'monitor'
   | 'speed_test'
+  | 'storage'
   | 'settings';
 
 export interface CleanableItem {

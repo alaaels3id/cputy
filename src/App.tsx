@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { SmartScanView } from './views/SmartScanView';
+import { StorageMapView } from './views/StorageMapView';
 import { SystemJunkView } from './views/SystemJunkView';
 import { DeveloperJunkView } from './views/DeveloperJunkView';
 import { BrowserCleanerView } from './views/BrowserCleanerView';
@@ -498,6 +499,8 @@ export const App: React.FC = () => {
           {currentCategory === 'speed_test' && (
             <SpeedTestView />
           )}
+
+          {currentCategory === 'storage' && <StorageMapView />}
 
           {currentCategory === 'settings' && (
             <SettingsView />
