@@ -19,7 +19,7 @@ import { cancelScans, withScanProgress } from './scanProgress';
 import { runScanInWorker, stopScanWorker } from './scanWorkerHost';
 import { FULL_DISK_ACCESS_SETTINGS_URL, getFullDiskAccessStatus } from './permissions';
 import { getLogDirectory, initLogging } from './logger';
-import type { DuplicateGroup, InstalledApp, ScanKind, ScanResult } from './types';
+import type { DuplicateGroup, InstalledApp, ScanKind, ScanResult, StorageFolder, StorageMap } from './types';
 import {
   DEV_SERVER_URL,
   assertStringArray,
@@ -167,6 +167,27 @@ app.whenReady().then(() => {
   handleTrusted('scan-duplicates', async (event, targetDir: unknown) => {
     const dir = optionalAbsolutePath(targetDir, 'targetDir');
     return registerScanResult(await runScan<DuplicateGroup[]>(event.sender, 'duplicates', [dir]));
+  });
+
+  // Storage map: read-only, so nothing it returns is registered for deletion. The last map is
+  // saved so the page opens with it at once.
+  const storageMapFile = () => path.join(app.getPath('userData'), 'storage-map.json');
+  handleTrusted('scan-storage', async (event) => {
+    const map = await runScan<StorageMap>(event.sender, 'storage');
+    fs.promises.writeFile(storageMapFile(), JSON.stringify(map)).catch((err) => console.warn('[CPUTY] Could not save the storage map:', err));
+    return map;
+  });
+  handleTrusted('get-saved-storage-map', async () => {
+    try {
+      return JSON.parse(await fs.promises.readFile(storageMapFile(), 'utf8')) as StorageMap;
+    } catch {
+      return null;
+    }
+  });
+  handleTrusted('list-storage-folder', async (event, folderPath: unknown) => {
+    const folder = optionalAbsolutePath(folderPath, 'folderPath');
+    if (!folder) throw new Error('folderPath is required');
+    return runScan<StorageFolder>(event.sender, 'storage_folder', [folder]);
   });
 
   handleTrusted('cancel-scans', (event) => cancelScans(event.sender));

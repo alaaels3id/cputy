@@ -12,10 +12,12 @@ import {
   Settings,
   HardDrive,
   Gauge,
+  PieChart,
 } from 'lucide-react';
 import { ScanCategory, SystemStats } from '../types';
 import { formatBytes } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
+import { STORAGE_MAP_TEXT } from '../views/storageMap/text';
 import appIcon from '../assets/app-icon.png';
 
 interface SidebarProps {
@@ -45,7 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   systemStats,
   scannedSizes,
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const sections: NavSection[] = [
     {
@@ -117,6 +119,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       header: t('sectionFiles'),
       items: [
+        {
+          id: 'storage',
+          label: STORAGE_MAP_TEXT[language].navLabel,
+          icon: PieChart,
+          color: 'text-sky-500 dark:text-sky-400',
+          activeColor: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30',
+        },
         {
           id: 'large_files',
           label: t('cloudLarge'),

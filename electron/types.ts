@@ -16,6 +16,7 @@ export type ScanCategory =
   | 'uninstaller'
   | 'monitor'
   | 'speed_test'
+  | 'storage'
   | 'settings';
 
 export interface CleanableItem {
@@ -142,7 +143,77 @@ export interface NotificationSettings {
 }
 
 /** Scans that report progress over the `scan-progress` channel. */
-export type ScanKind = 'system' | 'developer' | 'browsers' | 'photos' | 'cloud_large' | 'duplicates' | 'apps';
+export type ScanKind =
+  | 'system'
+  | 'developer'
+  | 'browsers'
+  | 'photos'
+  | 'cloud_large'
+  | 'duplicates'
+  | 'apps'
+  | 'storage'
+  | 'storage_folder';
+
+// ── Storage map ──
+
+export type StorageCategoryId =
+  | 'macos' // the operating system's own volumes (System, Preboot, Recovery, Update)
+  | 'virtual_memory' // swap and the sleep image
+  | 'system_data' // data the OS manages on the data volume
+  | 'applications'
+  | 'developer'
+  | 'caches' // caches, temporary files, and logs
+  | 'app_data' // what apps keep for themselves (Application Support, Containers, AppData)
+  | 'mail_messages'
+  | 'device_backups'
+  | 'icloud'
+  | 'photos'
+  | 'personal' // everything else in the user's own folders
+  | 'trash'
+  | 'unmeasured'; // used space the scan could not attribute
+
+/** How a category's size was obtained. */
+export type StorageMeasurement =
+  | 'volume' // read from the volume's own usage, without walking files
+  | 'walked' // every file was added up
+  | 'partial' // some folders could not be read, so the real size is larger
+  | 'remainder'; // used space minus everything measured
+
+export interface StorageEntry {
+  name: string;
+  path: string;
+  size: number;
+  isDirectory: boolean;
+}
+
+export interface StorageCategory {
+  id: StorageCategoryId;
+  size: number;
+  measurement: StorageMeasurement;
+  /** The folders this category covers (empty for volume and remainder categories). */
+  paths: string[];
+  /** Largest items inside, for drilling down. */
+  topItems: StorageEntry[];
+}
+
+export interface StorageMap {
+  totalBytes: number;
+  usedBytes: number;
+  freeBytes: number;
+  /** Largest first, `unmeasured` last. */
+  categories: StorageCategory[];
+  fullDiskAccess: FullDiskAccessStatus;
+  scannedAt: number;
+  durationMs: number;
+}
+
+export interface StorageFolder {
+  path: string;
+  size: number;
+  /** Direct children, largest first. */
+  children: StorageEntry[];
+  unreadableDirectories: number;
+}
 
 export interface ScanProgressEvent {
   scan: ScanKind;
@@ -215,6 +286,9 @@ export interface CPUTYAPI {
   getFullDiskAccessStatus: () => Promise<FullDiskAccessStatus>;
   openFullDiskAccessSettings: () => Promise<void>;
   openLogsFolder: () => Promise<void>;
+  scanStorage: () => Promise<StorageMap>;
+  getSavedStorageMap: () => Promise<StorageMap | null>;
+  listStorageFolder: (folderPath: string) => Promise<StorageFolder>;
   getUpdateStatus?: () => Promise<AppUpdateStatus>;
   onUpdateStatusChange?: (callback: (status: AppUpdateStatus) => void) => () => void;
 }

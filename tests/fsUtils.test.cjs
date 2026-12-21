@@ -11,6 +11,7 @@ const {
   isStrictlyInside,
   isPathSafe,
   childPath,
+  measurePath,
 } = require('../dist-electron/scanners/fsUtils.js');
 
 const isPosix = process.platform !== 'win32';
@@ -183,5 +184,47 @@ describe('childPath', () => {
     for (const name of ['', '.', '..', '../../Documents', 'a/b', '..\\..\\x', 'evil\0name']) {
       assert.equal(childPath(parent, name), null, JSON.stringify(name));
     }
+  });
+});
+
+describe('measurePath', () => {
+  test('skips excluded folders and everything under them', async () => {
+    const keep = writeFile('measure-ex/keep.bin', 5000);
+    writeFile('measure-ex/skip/inner/big.bin', 50_000);
+    const result = await measurePath(path.join(root, 'measure-ex'), { exclude: new Set([path.join(root, 'measure-ex/skip')]) });
+    assert.equal(result.size, onDisk(keep));
+  });
+
+  test('lists direct children largest first', async () => {
+    const small = writeFile('measure-ch/small.bin', 100);
+    const big = writeFile('measure-ch/folder/big.bin', 90_000);
+    const result = await measurePath(path.join(root, 'measure-ch'), { withChildren: true });
+    assert.deepEqual(
+      result.children.map((c) => [c.name, c.size, c.isDirectory]),
+      [['folder', onDisk(big), true], ['small.bin', onDisk(small), false]]
+    );
+  });
+
+  test('counts folders it cannot read', { skip: !isPosix || process.getuid?.() === 0 }, async () => {
+    writeFile('measure-locked/locked/secret.bin', 100);
+    const locked = path.join(root, 'measure-locked/locked');
+    fs.chmodSync(locked, 0o000);
+    try {
+      const result = await measurePath(path.join(root, 'measure-locked'));
+      assert.equal(result.unreadableDirectories, 1);
+    } finally {
+      fs.chmodSync(locked, 0o755);
+    }
+  });
+
+  test('reports the bytes of each counted file and stops when a callback throws', async () => {
+    const a = writeFile('measure-cb/a.bin', 1000);
+    let bytes = 0;
+    await measurePath(path.join(root, 'measure-cb'), { onBytes: (n) => (bytes += n) });
+    assert.equal(bytes, onDisk(a));
+    await assert.rejects(
+      measurePath(path.join(root, 'measure-cb'), { onDirectory: () => { throw new Error('cancelled'); } }),
+      /cancelled/
+    );
   });
 });

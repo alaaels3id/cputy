@@ -13,6 +13,7 @@ import { scanPhotosJunk } from './scanners/photosScanner';
 import { scanCloudAndLarge } from './scanners/cloudAndLargeScanner';
 import { scanDuplicates } from './scanners/duplicateScanner';
 import { scanInstalledApps } from './scanners/uninstallerScanner';
+import { buildStorageMap, listStorageFolder } from './storage/storageMap';
 
 // Electron's fs treats every .asar file as a folder. Other Electron apps in /Applications ship
 // one, so scans would walk inside the archive instead of counting its size on disk (and slower).
@@ -28,6 +29,8 @@ const runners: Record<ScanKind, (report: ProgressCallback, args: unknown[]) => P
   apps: (report) => scanInstalledApps(report),
   cloud_large: (report, [minSize]) => scanCloudAndLarge(minSize as number | undefined, report),
   duplicates: (report, [dir]) => scanDuplicates(dir as string | undefined, report),
+  storage: (report) => buildStorageMap(report),
+  storage_folder: (report, [folder]) => listStorageFolder(folder as string, report),
 };
 
 // Scanners report per file; the main process only shows ~10 updates a second.
