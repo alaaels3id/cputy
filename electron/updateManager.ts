@@ -1,8 +1,24 @@
 import { app, BrowserWindow } from 'electron';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { autoUpdater, UpdateInfo as ElectronUpdateInfo, ProgressInfo } from 'electron-updater';
 import * as https from 'https';
 import { AppUpdateStatus, AppUpdateInfo, AppUpdateProgress } from './types';
 import { sendDesktopNotification } from './notificationManager';
+import { releaseNotesToText } from './update/releaseNotes';
+import {
+  currentAppBundle,
+  downloadVerified,
+  fetchUpdateFiles,
+  needsSelfUpdate,
+  pickMacZip,
+  scheduleSwap,
+  unpackUpdate,
+} from './update/macSelfUpdate';
+
+const RELEASE_DOWNLOAD_BASE = 'https://github.com/alaaels3id/cputy/releases/download';
+const BUNDLE_ID = 'com.cputy.app';
 
 class UpdateManager {
   private status: AppUpdateStatus = {
@@ -12,6 +28,10 @@ class UpdateManager {
 
   private mainWindowGetter: () => BrowserWindow | null = () => null;
   private isChecking = false;
+  /** What electron-updater found, kept for unsigned macOS builds that download the update themselves. */
+  private foundUpdate: ElectronUpdateInfo | null = null;
+  /** The unpacked new app, ready to be swapped in on quit (unsigned macOS builds). */
+  private stagedApp: string | null = null;
 
   constructor() {
     // Configure electron-updater
@@ -32,10 +52,11 @@ class UpdateManager {
     });
 
     autoUpdater.on('update-available', (info: ElectronUpdateInfo) => {
+      this.foundUpdate = info;
       const updateInfo: AppUpdateInfo = {
         version: info.version,
         releaseDate: info.releaseDate,
-        releaseNotes: typeof info.releaseNotes === 'string' ? info.releaseNotes : undefined,
+        releaseNotes: releaseNotesToText(info.releaseNotes),
         releaseName: info.releaseName || `Version ${info.version}`,
       };
 
@@ -92,8 +113,13 @@ class UpdateManager {
 
     autoUpdater.on('error', (err) => {
       console.error('[CPUTY AutoUpdater Error]:', err?.message || err);
-      // If error occurs, fall back to checking GitHub Releases API
-      this.checkGitHubReleasesFallback(err?.message || 'Update check encountered an issue');
+      // Only a failed check falls back to the GitHub API. A failed download or install must stay
+      // visible: falling back here used to show "update available" again, as if nothing happened.
+      if (this.status.state === 'checking') {
+        this.checkGitHubReleasesFallback(err?.message || 'Update check encountered an issue');
+      } else {
+        this.updateState({ state: 'error', error: err?.message || 'The update failed' });
+      }
     });
   }
 
@@ -158,7 +184,7 @@ class UpdateManager {
         const updateInfo: AppUpdateInfo = {
           version: remoteTag,
           releaseDate: release.published_at,
-          releaseNotes: release.body || undefined,
+          releaseNotes: releaseNotesToText(release.body),
           releaseName: release.name || `Version ${remoteTag}`,
           downloadUrl: release.html_url,
         };
@@ -237,6 +263,8 @@ class UpdateManager {
   public async startDownload(): Promise<boolean> {
     if (this.status.state !== 'available') return false;
 
+    if (await needsSelfUpdate()) return this.selfDownload();
+
     if (app.isPackaged) {
       try {
         await autoUpdater.downloadUpdate();
@@ -280,7 +308,64 @@ class UpdateManager {
     }
   }
 
-  public quitAndInstall(): void {
+  /** Unsigned macOS builds: download, verify, and unpack the update without Squirrel.Mac. */
+  private async selfDownload(): Promise<boolean> {
+    const version = this.foundUpdate?.version ?? this.status.updateInfo?.version;
+    if (!version) return false;
+    let file;
+    try {
+      // When the update was found through the GitHub API fallback, electron-updater's file list
+      // (with the checksums) is missing: read it from the release's latest-mac.yml.
+      const files = this.foundUpdate?.files ?? (await fetchUpdateFiles(`${RELEASE_DOWNLOAD_BASE}/v${version}/latest-mac.yml`));
+      file = pickMacZip(files);
+    } catch (err: any) {
+      this.updateState({ state: 'error', error: err?.message || 'Could not read the update' });
+      return false;
+    }
+    if (!file) {
+      this.updateState({ state: 'error', error: 'This update has no download for this Mac. Download it from GitHub.' });
+      return false;
+    }
+    const url = /^https:\/\//.test(file.url) ? file.url : `${RELEASE_DOWNLOAD_BASE}/v${version}/${encodeURIComponent(file.url)}`;
+    const zipPath = path.join(await fs.promises.mkdtemp(path.join(os.tmpdir(), 'cputy-download-')), path.basename(file.url));
+
+    this.updateState({ state: 'downloading', progress: { percent: 0, bytesPerSecond: 0, transferred: 0, total: file.size ?? 0 } });
+    try {
+      let lastSent = 0;
+      await downloadVerified(url, file.sha512, zipPath, (transferred, total, bytesPerSecond) => {
+        const now = Date.now();
+        if (now - lastSent < 200) return;
+        lastSent = now;
+        const size = total || file.size || 0;
+        this.updateState({
+          state: 'downloading',
+          progress: { percent: size ? Math.min(99, Math.round((transferred / size) * 100)) : 0, bytesPerSecond, transferred, total: size },
+        });
+      });
+      this.stagedApp = await unpackUpdate(zipPath, version, BUNDLE_ID);
+      await fs.promises.rm(path.dirname(zipPath), { recursive: true, force: true });
+      this.updateState({ state: 'downloaded', updateInfo: { ...this.status.updateInfo, version } });
+      return true;
+    } catch (err: any) {
+      console.error('[CPUTY] Self-update download failed:', err?.message || err);
+      this.updateState({ state: 'error', error: err?.message || 'Download failed' });
+      return false;
+    }
+  }
+
+  public async quitAndInstall(): Promise<void> {
+    if (this.stagedApp) {
+      const installed = currentAppBundle();
+      if (!installed) return;
+      try {
+        await scheduleSwap(this.stagedApp, installed);
+      } catch (err: any) {
+        this.updateState({ state: 'error', error: err?.message || 'The update could not be installed' });
+        return;
+      }
+      app.quit();
+      return;
+    }
     if (app.isPackaged) {
       autoUpdater.quitAndInstall(false, true);
     } else {

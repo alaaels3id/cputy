@@ -206,7 +206,7 @@ export const SoftwareUpdateCard: React.FC = () => {
               <span className="font-bold text-slate-700 dark:text-slate-300 text-[11px]">
                 {t('releaseNotesTitle')}:
               </span>
-              <p className="text-slate-600 dark:text-slate-400 text-[11px] line-clamp-3 leading-relaxed whitespace-pre-line font-mono">
+              <p className="text-slate-600 dark:text-slate-400 text-[11px] max-h-48 overflow-y-auto leading-relaxed whitespace-pre-line">
                 {status.updateInfo.releaseNotes}
               </p>
             </div>
