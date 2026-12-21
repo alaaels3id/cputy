@@ -264,6 +264,8 @@ export interface CleanResult {
   /** Paths that are gone after the clean: removed now, or already missing. */
   cleanedPaths: string[];
   errors: string[];
+  /** Things the user should know that are not errors, e.g. items moved to the Trash instead of deleted. */
+  notes?: string[];
 }
 
 export interface CPUTYAPI {

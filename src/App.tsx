@@ -319,7 +319,7 @@ export const App: React.FC = () => {
     try {
       const res = await window.cputyAPI.cleanItems(request.paths, permanently);
       removeCleanedPaths(res.cleanedPaths);
-      setLastCleanSummary({ freedBytes: res.freedBytes, cleanedCount: res.cleanedPaths.length, errors: res.errors });
+      setLastCleanSummary({ freedBytes: res.freedBytes, cleanedCount: res.cleanedPaths.length, errors: res.errors, notes: res.notes });
     } catch (err) {
       setLastCleanSummary({
         freedBytes: 0,

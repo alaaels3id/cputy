@@ -7,6 +7,7 @@ export interface CleanSummary {
   freedBytes: number;
   cleanedCount: number;
   errors: string[];
+  notes?: string[];
 }
 
 interface CleanResultBannerProps {
@@ -69,6 +70,11 @@ export const CleanResultBanner: React.FC<CleanResultBannerProps> = ({ summary, o
                   {t('freedSpaceLabel')}: <span className={`font-mono font-black ${tone.accent}`}>{formatBytes(summary.freedBytes)}</span>
                 </span>
               </p>
+              {summary.notes?.map((note) => (
+                <p key={note} className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">
+                  {note}
+                </p>
+              ))}
             </div>
           </div>
           <button
