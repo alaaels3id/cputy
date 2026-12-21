@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.7.0] - 2026-12-21
+
+### Added
+- **Move items to the Trash from the Storage Map**: select items in a category or in the folder browser, check the list in the confirmation dialog, and move them to the Trash. They can be put back from the Trash, and the space is freed when it is emptied. The map updates right away, without a new analysis.
+
+### Security
+- The Storage Map can only move items it showed itself, inside your home folder or Applications, and never the home folder, Library, Documents, or system folders.
+
+---
+
 ## [1.6.1] - 2026-12-21
 
 ### Fixed
