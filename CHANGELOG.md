@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.6.1] - 2026-12-21
+
+### Fixed
+- **Updates now install on macOS.** "Download & Install" downloaded the update but macOS's updater rejected it, because these builds are not signed with a Developer ID certificate, and the app then showed "update available" again. CPUTY now installs updates itself on such builds: it downloads the update, checks its checksum, checks that it is CPUTY at the expected version, and replaces the app once it quits.
+- Release notes in the update card show as readable text instead of HTML tags.
+- A failed download or install now shows its error, with links to GitHub and to try again.
+
+> Apps on 1.6.0 or earlier have the old updater: download this version from GitHub once, and later updates install themselves.
+
+---
+
 ## [1.6.0] - 2026-12-21
 
 ### Added
