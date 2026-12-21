@@ -21,7 +21,21 @@ export function allocatedSize(stats: fs.Stats): number {
  */
 const MAX_CONCURRENT_FS_CALLS = 64;
 let activeFsCalls = 0;
-const waitingFsCalls: Array<() => void> = [];
+// A FIFO queue with a moving head: Array.shift() is O(n), and a walk over millions of files can
+// queue millions of calls.
+let waitingFsCalls: Array<() => void> = [];
+let waitingHead = 0;
+
+function nextWaiter(): (() => void) | undefined {
+  if (waitingHead >= waitingFsCalls.length) return undefined;
+  const next = waitingFsCalls[waitingHead++];
+  // Drop the consumed part now and then so the array does not grow without bound.
+  if (waitingHead > 4096 && waitingHead * 2 > waitingFsCalls.length) {
+    waitingFsCalls = waitingFsCalls.slice(waitingHead);
+    waitingHead = 0;
+  }
+  return next;
+}
 
 async function limitFs<T>(call: () => Promise<T>): Promise<T> {
   if (activeFsCalls >= MAX_CONCURRENT_FS_CALLS) {
@@ -32,54 +46,107 @@ async function limitFs<T>(call: () => Promise<T>): Promise<T> {
   try {
     return await call();
   } finally {
-    const next = waitingFsCalls.shift();
+    const next = nextWaiter();
     // Hand the slot straight to the next waiter; only free it when nobody is waiting.
     if (next) next();
     else activeFsCalls--;
   }
 }
 
+export interface MeasureOptions {
+  /** Deepest level to descend to; the starting path is level 0. */
+  maxDepth?: number;
+  /** Absolute paths to skip, with everything under them (measured on their own elsewhere). */
+  exclude?: ReadonlySet<string>;
+  /** Do not cross into other volumes (mounted disks, the APFS VM volume, network shares). */
+  sameDevice?: boolean;
+  /** Also return the size of each direct child of the starting folder. */
+  withChildren?: boolean;
+  /** Hard links already counted elsewhere; share one set across measurements to count each file once. */
+  seenHardLinks?: Set<string>;
+  /** Called for every folder entered. It may throw (e.g. a cancelled scan) to stop the walk. */
+  onDirectory?: (dirPath: string) => void;
+  /** Called with each counted file's on-disk size, for byte-based progress. */
+  onBytes?: (bytes: number) => void;
+}
+
+export interface MeasuredChild {
+  name: string;
+  path: string;
+  size: number;
+  isDirectory: boolean;
+}
+
+export interface MeasureResult {
+  size: number;
+  /** Direct children, largest first (only with `withChildren`). */
+  children: MeasuredChild[];
+  /** Folders that could not be read, usually for lack of permission; their content is not counted. */
+  unreadableDirectories: number;
+}
+
 /**
- * Calculates the on-disk size of a file or directory recursively (see allocatedSize). Symlinks
- * are not followed, and a file with several hard links inside the tree counts once. The depth
- * limit only guards against pathological trees. Unreadable entries count as 0.
+ * Walks a file or folder and adds up what it occupies on disk (see allocatedSize). Symlinks are
+ * not followed, and a file with several hard links counts once. Unreadable entries count as 0.
  *
  * APFS clones (copies that share blocks) still count in full: the filesystem does not expose
  * which blocks are shared.
  */
-export async function getPathSize(targetPath: string, maxDepth = 64): Promise<number> {
-  const seenHardLinks = new Set<string>();
+export async function measurePath(targetPath: string, options: MeasureOptions = {}): Promise<MeasureResult> {
+  const { maxDepth = 64, exclude, sameDevice = false, withChildren = false, onDirectory, onBytes } = options;
+  const seenHardLinks = options.seenHardLinks ?? new Set<string>();
+  let rootDevice: number | undefined;
+  let unreadableDirectories = 0;
 
-  const sizeOf = async (entryPath: string, depth: number): Promise<number> => {
-    if (depth > maxDepth) return 0;
+  const sizeOf = async (entryPath: string, depth: number): Promise<{ size: number; isDirectory: boolean }> => {
+    if (depth > maxDepth || exclude?.has(entryPath)) return { size: 0, isDirectory: false };
     let stats: fs.Stats;
     try {
       stats = await limitFs(() => fs.promises.lstat(entryPath));
     } catch {
-      return 0;
+      return { size: 0, isDirectory: false };
     }
+    if (rootDevice === undefined) rootDevice = stats.dev;
+    else if (sameDevice && stats.dev !== rootDevice) return { size: 0, isDirectory: stats.isDirectory() };
 
     if (stats.isFile()) {
       if (stats.nlink > 1) {
         const key = `${stats.dev}:${stats.ino}`;
-        if (seenHardLinks.has(key)) return 0;
+        if (seenHardLinks.has(key)) return { size: 0, isDirectory: false };
         seenHardLinks.add(key);
       }
-      return allocatedSize(stats);
+      const size = allocatedSize(stats);
+      onBytes?.(size);
+      return { size, isDirectory: false };
     }
-    if (!stats.isDirectory()) return 0; // symlinks, sockets, devices
+    if (!stats.isDirectory()) return { size: 0, isDirectory: false }; // symlinks, sockets, devices
 
+    onDirectory?.(entryPath);
     let names: string[];
     try {
       names = await limitFs(() => fs.promises.readdir(entryPath));
     } catch {
-      return 0;
+      unreadableDirectories++;
+      return { size: 0, isDirectory: true };
     }
     const sizes = await Promise.all(names.map((name) => sizeOf(path.join(entryPath, name), depth + 1)));
-    return sizes.reduce((total, size) => total + size, 0);
+
+    if (withChildren && depth === 0) {
+      rootChildren = names
+        .map((name, i) => ({ name, path: path.join(entryPath, name), size: sizes[i].size, isDirectory: sizes[i].isDirectory }))
+        .sort((a, b) => b.size - a.size);
+    }
+    return { size: sizes.reduce((total, entry) => total + entry.size, 0), isDirectory: true };
   };
 
-  return sizeOf(targetPath, 0);
+  let rootChildren: MeasuredChild[] = [];
+  const { size } = await sizeOf(targetPath, 0);
+  return { size, children: rootChildren, unreadableDirectories };
+}
+
+/** On-disk size of a file or folder, recursively (see measurePath). */
+export async function getPathSize(targetPath: string, maxDepth = 64): Promise<number> {
+  return (await measurePath(targetPath, { maxDepth })).size;
 }
 
 /**
