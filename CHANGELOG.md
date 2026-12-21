@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.6.0] - 2026-12-21
+
+### Added
+- **Storage Map**: a new page that shows where the startup disk's space goes, by category (macOS, apps, developer tools, caches, app data, your files, and more). Each category lists its largest items, any folder can be opened to drill down, and any item can be shown in Finder. It only reads: nothing is moved or deleted.
+- **Full Disk Access notice**: when macOS keeps CPUTY out of protected folders, the app says so and opens the right System Settings page.
+- **Log file**: CPUTY keeps a local log, which Settings → Diagnostics opens.
+
+### Changed
+- **Accurate sizes**: sizes are now what files take on disk, as Finder and `du` report, with hard links counted once.
+- **Faster scans**: folders are walked in parallel, and a queue fix makes large scans several times faster.
+- **Scans run in a separate process**, so the app stays responsive while scanning.
+
+### Fixed
+- The CPU percentage in the menu bar keeps a fixed width, so it no longer pushes the other menu bar icons around.
+- App archives (`.asar`) inside apps are measured as files, not as folders.
+- The uninstaller only lists leftovers inside their own Library folders, even for apps with unusual bundle IDs.
+
 ## [1.5.0] - 2026-12-20
 
 ### Added
