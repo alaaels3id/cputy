@@ -34,6 +34,7 @@
   /* The sidebar is dark in both themes. */
   --ui-side: #10202e;
   --ui-side-line: #2b4054;
+  --ui-side-disk: #8db4d3;
   --ui-side-ink: #dce6ee;
   --ui-side-muted: #93a8ba;
   --ui-side-active: #edf1f4;
@@ -110,6 +111,7 @@
   --color-ui-reclaim-text: var(--ui-reclaim-text);
   --color-ui-side: var(--ui-side);
   --color-ui-side-line: var(--ui-side-line);
+  --color-ui-side-disk: var(--ui-side-disk);
   --color-ui-side-ink: var(--ui-side-ink);
   --color-ui-side-muted: var(--ui-side-muted);
   --color-ui-side-active: var(--ui-side-active);

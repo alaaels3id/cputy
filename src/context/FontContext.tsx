@@ -11,6 +11,13 @@ export interface AppFont {
 
 export const AVAILABLE_FONTS: AppFont[] = [
   {
+    id: 'Plex',
+    name: 'IBM Plex Sans Arabic',
+    family: "'IBM Plex Sans Arabic', -apple-system, 'Segoe UI', sans-serif",
+    category: 'arabic',
+    descriptionKey: 'fontPlexDesc',
+  },
+  {
     id: 'Cairo',
     name: 'Cairo (القاهرة)',
     family: "'Cairo', sans-serif",
@@ -54,6 +61,8 @@ export const AVAILABLE_FONTS: AppFont[] = [
   },
 ];
 
+const FONT_KEY = 'cputy_ui_font';
+
 interface FontContextType {
   currentFont: string;
   setFont: (fontId: string) => void;
@@ -65,11 +74,12 @@ const FontContext = createContext<FontContextType | undefined>(undefined);
 
 export const FontProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentFont, setCurrentFontState] = useState<string>(() => {
-    const saved = localStorage.getItem('cputy_font');
-    if (saved && AVAILABLE_FONTS.some((f) => f.id === saved)) {
-      return saved;
-    }
-    return 'Cairo'; // Default font
+    const saved = localStorage.getItem(FONT_KEY);
+    if (saved && AVAILABLE_FONTS.some((f) => f.id === saved)) return saved;
+    // Earlier versions saved their default, Cairo, even when the user never picked a font.
+    const old = localStorage.getItem('cputy_font');
+    if (old && old !== 'Cairo' && AVAILABLE_FONTS.some((f) => f.id === old)) return old;
+    return AVAILABLE_FONTS[0].id;
   });
 
   const activeFontObject = AVAILABLE_FONTS.find((f) => f.id === currentFont) || AVAILABLE_FONTS[0];
@@ -78,12 +88,12 @@ export const FontProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const root = document.documentElement;
     root.style.setProperty('--app-font-family', activeFontObject.family);
     root.setAttribute('data-font', activeFontObject.id.toLowerCase());
-    localStorage.setItem('cputy_font', currentFont);
-  }, [currentFont, activeFontObject]);
+  }, [activeFontObject]);
 
   const setFont = (fontId: string) => {
     if (AVAILABLE_FONTS.some((f) => f.id === fontId)) {
       setCurrentFontState(fontId);
+      localStorage.setItem(FONT_KEY, fontId);
     }
   };
 

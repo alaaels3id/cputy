@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, FolderOpen, HardDrive, Loader2, PieChart, ShieldAlert, Trash2, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import type { Translations } from '../i18n';
-import { formatBytes } from '../utils/formatters';
+import { formatBytes, formatRelativeTime } from '../utils/formatters';
 import type { StorageCategory, StorageCategoryId, StorageEntry, StorageFolder, StorageMap } from '../types';
 import { applyTrashed, type TrashedItem } from '../../electron/storage/applyTrashed';
 
@@ -63,15 +63,6 @@ function percent(part: number, whole: number): string {
   if (whole <= 0) return '0%';
   const value = (part / whole) * 100;
   return `${value < 1 && value > 0 ? '<1' : Math.round(value)}%`;
-}
-
-function timeAgo(timestamp: number, language: 'en' | 'ar'): string {
-  const rtf = new Intl.RelativeTimeFormat(language, { numeric: 'auto' });
-  const minutes = Math.round((timestamp - Date.now()) / 60000);
-  if (Math.abs(minutes) < 60) return rtf.format(minutes, 'minute');
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return rtf.format(hours, 'hour');
-  return rtf.format(Math.round(hours / 24), 'day');
 }
 
 /** Shows a path with the home folder as ~, and the name alone when it is inside the parent. */
@@ -289,7 +280,7 @@ export const StorageMapView: React.FC = () => {
             </div>
 
             <p className="text-[11px] text-mac-subtext">
-              {text.lastScan(timeAgo(map.scannedAt, language), Math.round(map.durationMs / 1000))}
+              {text.lastScan(formatRelativeTime(map.scannedAt, language), Math.round(map.durationMs / 1000))}
             </p>
           </div>
 

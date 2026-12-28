@@ -26,7 +26,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
             option.value === value ? 'bg-ui-action text-ui-on-action' : 'text-ui-ink hover:bg-ui-selected'
           )}
         >
-          {option.label}
+          <bdi>{option.label}</bdi>
         </button>
       ))}
     </div>

@@ -1,3 +1,5 @@
+import type { Language } from '../i18n';
+
 export function formatBytes(bytes: number, decimals = 1): string {
   if (!bytes || bytes === 0) return '0 B';
   const k = 1024;
@@ -7,20 +9,23 @@ export function formatBytes(bytes: number, decimals = 1): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
 }
 
-export function formatTimeAgo(timestamp?: number): string {
-  if (!timestamp) return 'Unknown';
-  const diff = Date.now() - timestamp;
-  const seconds = Math.floor(diff / 1000);
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  const days = Math.floor(hours / 24);
+/** How long ago a moment was, in the interface language: "3 minutes ago", "قبل 3 دقائق". */
+export function formatRelativeTime(timestamp: number, language: Language): string {
+  const rtf = new Intl.RelativeTimeFormat(language, { numeric: 'auto' });
+  const minutes = Math.round((timestamp - Date.now()) / 60000);
+  if (Math.abs(minutes) < 60) return rtf.format(minutes, 'minute');
+  const hours = Math.round(minutes / 60);
+  if (Math.abs(hours) < 24) return rtf.format(hours, 'hour');
+  const days = Math.round(hours / 24);
+  if (Math.abs(days) < 60) return rtf.format(days, 'day');
+  const months = Math.round(days / 30);
+  if (Math.abs(months) < 24) return rtf.format(months, 'month');
+  return rtf.format(Math.round(days / 365), 'year');
+}
 
-  if (days > 365) return `${Math.floor(days / 365)}y ago`;
-  if (days > 30) return `${Math.floor(days / 30)}mo ago`;
-  if (days > 0) return `${days}d ago`;
-  if (hours > 0) return `${hours}h ago`;
-  if (minutes > 0) return `${minutes}m ago`;
-  return 'Just now';
+/** Shortens the user's home folder to ~. */
+export function formatPath(fullPath: string): string {
+  return fullPath.replace(/^(\/Users\/[^/]+|[A-Za-z]:\\Users\\[^\\]+)(?=[/\\]|$)/, '~');
 }
 
 export function formatDuration(seconds: number): string {
