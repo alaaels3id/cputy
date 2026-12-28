@@ -65,6 +65,7 @@ const createMockStats = (): SystemStats => {
 export const App: React.FC = () => {
   const [currentCategory, setCurrentCategory] = useState<ScanCategory>('smart');
   const [isScanning, setIsScanning] = useState(false);
+  const { text, dir } = useLanguage();
   const scanProgress = useScanProgress();
   const fullDiskAccess = useFullDiskAccess();
   const [systemStats, setSystemStats] = useState<SystemStats | null>(null);
@@ -280,9 +281,9 @@ export const App: React.FC = () => {
       paths: allPaths,
       size,
       count: appsData.length,
-      title: `Uninstall ${appsData.length === 1 ? appsData[0].app.name : `${appsData.length} Applications`}`,
-      subtitle: 'Completely remove application bundles, preferences, caches, and leftover files',
-      confirmText: `Uninstall ${appsData.length === 1 ? 'App' : 'Selected'}`,
+      title: text.uninstallTitle(appsData.length, appsData[0]?.app.name ?? ''),
+      subtitle: text.uninstallDesc,
+      confirmText: text.uninstallConfirm(appsData.length),
       theme: 'rose',
     });
     setCleanModalOpen(true);
@@ -340,8 +341,6 @@ export const App: React.FC = () => {
     duplicates: duplicateGroups.reduce((acc, curr) => acc + curr.totalWastedSize, 0),
     uninstaller: installedApps.reduce((acc, curr) => acc + curr.totalSize, 0),
   };
-
-  const { dir } = useLanguage();
 
   return (
     <div className="flex flex-row h-screen w-screen bg-mac-bg text-slate-900 dark:text-slate-100 font-sans overflow-hidden transition-colors duration-250 select-none" dir="ltr">

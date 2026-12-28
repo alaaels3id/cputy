@@ -1,11 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import type { TextKey } from '../i18n';
 
 export interface AppFont {
   id: string;
   name: string;
   family: string;
   category: 'arabic' | 'english' | 'system';
-  descriptionKey: string;
+  descriptionKey: TextKey;
 }
 
 export const AVAILABLE_FONTS: AppFont[] = [

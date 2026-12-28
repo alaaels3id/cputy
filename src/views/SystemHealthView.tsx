@@ -217,17 +217,17 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
               percent={cpuPercent}
               gradientId="cpuGrad"
               label="CPU"
-              sublabel="Load"
+              sublabel={t('gaugeLoad')}
             />
           </div>
 
           <div className="text-[11px] text-slate-600 dark:text-mac-subtext space-y-1.5 pt-1 border-t border-mac-border/50">
             <div className="flex justify-between items-center">
-              <span className="font-semibold text-slate-600 dark:text-slate-400">Model:</span>
+              <span className="font-semibold text-slate-600 dark:text-slate-400">{t('cpuModel')}:</span>
               <span className="text-slate-900 dark:text-slate-200 truncate max-w-[130px] font-bold">{stats?.cpu?.model || 'Apple Silicon'}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="font-semibold text-slate-600 dark:text-slate-400">Load Average:</span>
+              <span className="font-semibold text-slate-600 dark:text-slate-400">{t('loadAverage')}:</span>
               <span className="text-slate-900 dark:text-slate-200 font-mono font-bold">
                 {stats?.cpu?.loadAverage ? stats.cpu.loadAverage.map(n => n.toFixed(1)).join(' ') : '1.4 1.8 1.6'}
               </span>
@@ -254,7 +254,7 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
               percent={memory?.usagePercent || 0}
               gradientId="memGrad"
               label="RAM"
-              sublabel="Used"
+              sublabel={t('gaugeUsed')}
             />
           </div>
 
@@ -328,8 +328,8 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
             <CircularGauge
               percent={storage?.usagePercent || 0}
               gradientId="storageGrad"
-              label="Storage"
-              sublabel="Full"
+              label={t('gaugeStorage')}
+              sublabel={t('gaugeFull')}
             />
           </div>
 

@@ -26,7 +26,7 @@ export const PhotosCleanerView: React.FC<PhotosCleanerViewProps> = ({
   onClean,
   onRescan,
 }) => {
-  const { t, isRTL } = useLanguage();
+  const { t } = useLanguage();
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => initialSelection(scanResult?.items));
 
   // A view opened before its scan finished must pick up the defaults once results arrive.
@@ -117,7 +117,7 @@ export const PhotosCleanerView: React.FC<PhotosCleanerViewProps> = ({
         <div className="p-12 text-center rounded-3xl cputy-glass border border-mac-border space-y-3">
           <Film className="w-12 h-12 text-emerald-500 dark:text-emerald-400 mx-auto opacity-80" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('noJunkFound')}</h3>
-          <p className="text-xs text-mac-subtext">{isRTL ? 'مخرجات الصور والوسائط المؤقتة نظيفة ومحسنة.' : 'No unnecessary photo renders or media scratch buffers found.'}</p>
+          <p className="text-xs text-mac-subtext">{t('photosEmptyDesc')}</p>
         </div>
       ) : (
         <div className="space-y-3">

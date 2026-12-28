@@ -1,0 +1,129 @@
+/*
+ * Design tokens of the new interface. Components in src/ui use only these, never literal colours.
+ *
+ * Each one is a CSS variable with a light and a dark value, exposed to Tailwind as `ui-*`
+ * (bg-ui-panel, text-ui-muted…). The older screens keep their own `--cputy-*` variables until
+ * they are replaced.
+ */
+@import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
+@import '@fontsource/ibm-plex-sans-arabic/latin-400.css';
+@import '@fontsource/ibm-plex-sans-arabic/latin-500.css';
+@import '@fontsource/ibm-plex-sans-arabic/latin-600.css';
+@import '@fontsource/ibm-plex-sans-arabic/latin-700.css';
+
+:root {
+  --ui-ground: #edf1f4;
+  --ui-panel: #ffffff;
+  --ui-line: #cfd8e0;
+  --ui-ink: #10202e;
+  --ui-muted: #4c5d6d;
+  --ui-selected: #dde6ee;
+  --ui-action: #10202e;
+  --ui-on-action: #ffffff;
+  --ui-focus: #3f78a8;
+  --ui-backdrop: rgb(16 32 46 / 0.55);
+
+  /* Orange means one thing: space that can be freed. */
+  --ui-reclaim: #f2661f;
+  --ui-reclaim-idle: #fbd9c6;
+  --ui-reclaim-text: #bc3f0b;
+
+  /* The sidebar is dark in both themes. */
+  --ui-side: #10202e;
+  --ui-side-line: #2b4054;
+  --ui-side-ink: #dce6ee;
+  --ui-side-muted: #93a8ba;
+  --ui-side-active: #edf1f4;
+  --ui-side-on-active: #10202e;
+
+  /* What the disk holds: steps of one blue, with the text colour that reads on each. */
+  --ui-disk-1: #16344f;
+  --ui-disk-2: #27557d;
+  --ui-disk-3: #3f78a8;
+  --ui-disk-4: #8db4d3;
+  --ui-disk-5: #b4cee2;
+  --ui-disk-6: #d3e1ec;
+  --ui-on-disk-1: #ffffff;
+  --ui-on-disk-2: #ffffff;
+  --ui-on-disk-3: #ffffff;
+  --ui-on-disk-4: #10202e;
+  --ui-on-disk-5: #10202e;
+  --ui-on-disk-6: #10202e;
+}
+
+.dark {
+  --ui-ground: #0b131b;
+  --ui-panel: #131e29;
+  --ui-line: #2a3a49;
+  --ui-ink: #eaf0f5;
+  --ui-muted: #9daebd;
+  --ui-selected: #22323f;
+  --ui-action: #eaf0f5;
+  --ui-on-action: #10202e;
+  --ui-focus: #6fa2cc;
+
+  --ui-reclaim: #ff7d3f;
+  --ui-reclaim-idle: #4a2a1b;
+  --ui-reclaim-text: #ff9763;
+
+  --ui-side: #0f1a24;
+  --ui-side-line: #263543;
+
+  --ui-disk-1: #d3e4f2;
+  --ui-disk-2: #a6c8e3;
+  --ui-disk-3: #6fa2cc;
+  --ui-disk-4: #40749f;
+  --ui-disk-5: #2c5679;
+  --ui-disk-6: #23435e;
+  --ui-on-disk-1: #10202e;
+  --ui-on-disk-2: #10202e;
+  --ui-on-disk-3: #10202e;
+  --ui-on-disk-4: #ffffff;
+  --ui-on-disk-5: #ffffff;
+  --ui-on-disk-6: #ffffff;
+}
+
+@theme inline {
+  --font-ui: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Named apart from Tailwind's weights, which index.css overrides in Arabic for the older screens. */
+  --font-weight-ui-regular: 400;
+  --font-weight-ui-medium: 500;
+  --font-weight-ui-semibold: 600;
+  --font-weight-ui-bold: 700;
+
+  --color-ui-ground: var(--ui-ground);
+  --color-ui-panel: var(--ui-panel);
+  --color-ui-line: var(--ui-line);
+  --color-ui-ink: var(--ui-ink);
+  --color-ui-muted: var(--ui-muted);
+  --color-ui-selected: var(--ui-selected);
+  --color-ui-action: var(--ui-action);
+  --color-ui-on-action: var(--ui-on-action);
+  --color-ui-focus: var(--ui-focus);
+  --color-ui-backdrop: var(--ui-backdrop);
+  --color-ui-reclaim: var(--ui-reclaim);
+  --color-ui-reclaim-idle: var(--ui-reclaim-idle);
+  --color-ui-reclaim-text: var(--ui-reclaim-text);
+  --color-ui-side: var(--ui-side);
+  --color-ui-side-line: var(--ui-side-line);
+  --color-ui-side-ink: var(--ui-side-ink);
+  --color-ui-side-muted: var(--ui-side-muted);
+  --color-ui-side-active: var(--ui-side-active);
+  --color-ui-side-on-active: var(--ui-side-on-active);
+  --color-ui-disk-1: var(--ui-disk-1);
+  --color-ui-disk-2: var(--ui-disk-2);
+  --color-ui-disk-3: var(--ui-disk-3);
+  --color-ui-disk-4: var(--ui-disk-4);
+  --color-ui-disk-5: var(--ui-disk-5);
+  --color-ui-disk-6: var(--ui-disk-6);
+  --color-ui-on-disk-1: var(--ui-on-disk-1);
+  --color-ui-on-disk-2: var(--ui-on-disk-2);
+  --color-ui-on-disk-3: var(--ui-on-disk-3);
+  --color-ui-on-disk-4: var(--ui-on-disk-4);
+  --color-ui-on-disk-5: var(--ui-on-disk-5);
+  --color-ui-on-disk-6: var(--ui-on-disk-6);
+}

@@ -2,7 +2,6 @@ import React from 'react';
 import { RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
 import { ScanCategory } from '../types';
 import { useLanguage } from '../context/LanguageContext';
-import { STORAGE_MAP_TEXT } from '../views/storageMap/text';
 import { formatBytes } from '../utils/formatters';
 
 interface HeaderProps {
@@ -20,7 +19,7 @@ export const Header: React.FC<HeaderProps> = ({
   onQuickClean,
   totalCleanableSize = 0,
 }) => {
-  const { t, language } = useLanguage();
+  const { t, text } = useLanguage();
 
   const getCategoryTitle = (cat: ScanCategory) => {
     switch (cat) {
@@ -35,7 +34,7 @@ export const Header: React.FC<HeaderProps> = ({
       case 'uninstaller': return t('uninstallerTitle');
       case 'monitor': return t('monitorTitle');
       case 'speed_test': return t('speedTestTitle');
-      case 'storage': return STORAGE_MAP_TEXT[language].title;
+      case 'storage': return text.storageMap.title;
       case 'settings': return t('settingsTitle');
       default: return 'CPUTY';
     }
