@@ -260,7 +260,10 @@ export interface AppUpdateStatus {
 
 export interface CleanResult {
   success: boolean;
+  /** Space the disk got back: items deleted permanently. */
   freedBytes: number;
+  /** Items moved to the Trash. Their space comes back only when the Trash is emptied. */
+  trashedBytes: number;
   /** Paths that are gone after the clean: removed now, or already missing. */
   cleanedPaths: string[];
   errors: string[];

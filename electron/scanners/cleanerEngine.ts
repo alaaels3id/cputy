@@ -1,11 +1,19 @@
 import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { shell } from 'electron';
 import { getPathSize, isPathSafe, pathExists } from './fsUtils';
 import { CleanResult } from '../types';
 import { canRemoveDirectly, isPermissionError, trashWithFinder } from './finderTrash';
 
+/** Whether the item is already in the user's macOS Trash, where moving it again would do nothing. */
+function isInMacTrash(targetPath: string): boolean {
+  return path.resolve(targetPath).startsWith(path.join(os.homedir(), '.Trash') + path.sep);
+}
+
 export async function cleanPaths(paths: string[], permanently = false): Promise<CleanResult> {
   let freedBytes = 0;
+  let trashedBytes = 0;
   const errors: string[] = [];
   const cleanedPaths: string[] = [];
   const notes: string[] = [];
@@ -22,6 +30,11 @@ export async function cleanPaths(paths: string[], permanently = false): Promise<
 
       if (!(await pathExists(targetPath))) {
         cleanedPaths.push(targetPath);
+        continue;
+      }
+
+      if (!permanently && isMac && isInMacTrash(targetPath)) {
+        errors.push(`Already in the Trash: ${targetPath}. Delete it permanently to free its space.`);
         continue;
       }
 
@@ -46,7 +59,8 @@ export async function cleanPaths(paths: string[], permanently = false): Promise<
         }
         throw err;
       }
-      freedBytes += size;
+      if (permanently) freedBytes += size;
+      else trashedBytes += size;
       cleanedPaths.push(targetPath);
     } catch (err: any) {
       errors.push(`Failed to remove ${targetPath}: ${err?.message || 'Unknown error'}`);
@@ -59,7 +73,8 @@ export async function cleanPaths(paths: string[], permanently = false): Promise<
     for (const item of needFinder) {
       // Check the disk rather than Finder's report: a cancelled password can stop it halfway.
       if (!(await pathExists(item.path))) {
-        freedBytes += item.size;
+        // Finder only moves items to the Trash, also when a permanent delete was asked for.
+        trashedBytes += item.size;
         cleanedPaths.push(item.path);
       } else {
         errors.push(`Failed to remove ${item.path}: ${reasons.get(item.path) ?? 'macOS did not allow it'}`);
@@ -74,6 +89,7 @@ export async function cleanPaths(paths: string[], permanently = false): Promise<
   return {
     success: errors.length === 0,
     freedBytes,
+    trashedBytes,
     cleanedPaths,
     errors,
     ...(notes.length > 0 ? { notes } : {}),

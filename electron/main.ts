@@ -247,11 +247,13 @@ app.whenReady().then(() => {
     res.errors.push(...rejected.map((p) => `Skipped path not found in scan results: ${p}`));
     res.success = res.errors.length === 0;
 
-    if (allowed.length > 0 && res.freedBytes > 0) {
+    if (res.freedBytes + res.trashedBytes > 0) {
       const osInfo = await getOSInfo();
       sendDesktopNotification({
         title: '🧹 CPUTY Storage Cleaner',
-        body: `Successfully cleaned ${allowed.length} items from your ${osInfo.deviceType}.`,
+        body: res.freedBytes > 0
+          ? `Cleaned ${res.cleanedPaths.length} items from your ${osInfo.deviceType}.`
+          : `Moved ${res.cleanedPaths.length} items to the ${isMac ? 'Trash' : 'Recycle Bin'}. Empty it to free their space.`,
         category: 'clean',
       });
     }
