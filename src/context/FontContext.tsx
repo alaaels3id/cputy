@@ -1,12 +1,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import type { TextKey } from '../i18n';
 
 export interface AppFont {
   id: string;
   name: string;
   family: string;
   category: 'arabic' | 'english' | 'system';
-  descriptionKey: TextKey;
 }
 
 export const AVAILABLE_FONTS: AppFont[] = [
@@ -15,49 +13,42 @@ export const AVAILABLE_FONTS: AppFont[] = [
     name: 'IBM Plex Sans Arabic',
     family: "'IBM Plex Sans Arabic', -apple-system, 'Segoe UI', sans-serif",
     category: 'arabic',
-    descriptionKey: 'fontPlexDesc',
   },
   {
     id: 'Cairo',
     name: 'Cairo (القاهرة)',
     family: "'Cairo', sans-serif",
     category: 'arabic',
-    descriptionKey: 'fontCairoDesc',
   },
   {
     id: 'Inter',
     name: 'Inter',
     family: "'Inter', sans-serif",
     category: 'english',
-    descriptionKey: 'fontInterDesc',
   },
   {
     id: 'Outfit',
     name: 'Outfit',
     family: "'Outfit', sans-serif",
     category: 'english',
-    descriptionKey: 'fontOutfitDesc',
   },
   {
     id: 'Roboto',
     name: 'Roboto',
     family: "'Roboto', sans-serif",
     category: 'english',
-    descriptionKey: 'fontRobotoDesc',
   },
   {
     id: 'Tajawal',
     name: 'Tajawal (تجوّال)',
     family: "'Tajawal', sans-serif",
     category: 'arabic',
-    descriptionKey: 'fontTajawalDesc',
   },
   {
     id: 'System',
     name: 'System Default (خط النظام)',
     family: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
     category: 'system',
-    descriptionKey: 'fontSystemDesc',
   },
 ];
 

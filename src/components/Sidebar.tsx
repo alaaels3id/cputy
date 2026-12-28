@@ -95,7 +95,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ current, onSelect, disk, diskN
   const reclaimBytes = Math.min(disk.usedBytes, reclaimable.smart ?? 0);
 
   return (
-    <aside dir={dir} className="flex h-screen w-64 shrink-0 flex-col bg-ui-side px-3 pb-3 font-ui-regular! text-ui-side-ink">
+    <aside dir={dir} className="flex h-screen w-64 shrink-0 flex-col bg-ui-side px-3 pb-3 font-ui-regular text-ui-side-ink">
       {/* The window's traffic lights sit over this space on macOS. */}
       <div className="titlebar-drag-region px-2.5 pt-11 pb-2.5">
         <strong className="text-lg font-ui-bold"><bdi>{t('appName')}</bdi></strong>

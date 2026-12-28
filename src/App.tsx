@@ -31,9 +31,6 @@ interface Duplicates {
   scannedAt: number;
 }
 
-/** Screens still drawn with the previous design, on its own background. */
-const OLD_SCREENS: ReadonlySet<ScanCategory> = new Set(['uninstaller', 'monitor', 'speed_test', 'storage', 'settings']);
-
 export const App: React.FC = () => {
   const { text, dir } = useLanguage();
   const scanProgress = useScanProgress();
@@ -254,7 +251,7 @@ export const App: React.FC = () => {
           />
         );
       case 'uninstaller':
-        return <UninstallerView apps={installedApps} isScanning={isScanning} onUninstall={handleUninstall} onRescan={rescanApps} />;
+        return <UninstallerView apps={installedApps} isScanning={isScanning} isCleaning={isCleaning} onUninstall={handleUninstall} onRescan={rescanApps} />;
       case 'monitor':
         return <SystemHealthView stats={systemStats} onRefresh={fetchStats} />;
       case 'speed_test':
@@ -279,8 +276,6 @@ export const App: React.FC = () => {
     }
   };
 
-  const isOldScreen = OLD_SCREENS.has(currentCategory);
-
   return (
     // The sidebar stays on the left in both languages, under the macOS traffic lights.
     <div dir="ltr" className="flex h-screen w-screen select-none overflow-hidden bg-ui-ground">
@@ -291,26 +286,17 @@ export const App: React.FC = () => {
         diskName={diskName}
         reclaimable={{ ...reclaimable, smart: Object.values(reclaimable).reduce((sum, bytes) => sum + bytes, 0) }}
       />
-      <div
-        dir={dir}
-        className={
-          isOldScreen
-            ? 'flex min-w-0 flex-1 flex-col bg-mac-bg text-slate-900 dark:text-slate-100'
-            : 'flex min-w-0 flex-1 flex-col font-ui-regular! text-ui-ink'
-        }
-      >
+      <div dir={dir} className="flex min-w-0 flex-1 flex-col font-ui-regular text-ui-ink">
         <div className="titlebar-drag-region h-7 shrink-0" />
         <main className="min-h-0 flex-1 overflow-y-auto">
-          <div className="contents font-ui-regular text-ui-ink">
-            <ScanProgressBar progress={scanProgress} onCancel={() => window.cputyAPI?.cancelScans()} />
-            {fullDiskAccess.showNotice && (
-              <FullDiskAccessNotice
-                onOpenSettings={() => window.cputyAPI?.openFullDiskAccessSettings()}
-                onDismiss={fullDiskAccess.dismiss}
-              />
-            )}
-            {cleanSummary && <CleanResultBanner summary={cleanSummary} onDismiss={() => setCleanSummary(null)} />}
-          </div>
+          <ScanProgressBar progress={scanProgress} onCancel={() => window.cputyAPI?.cancelScans()} />
+          {fullDiskAccess.showNotice && (
+            <FullDiskAccessNotice
+              onOpenSettings={() => window.cputyAPI?.openFullDiskAccessSettings()}
+              onDismiss={fullDiskAccess.dismiss}
+            />
+          )}
+          {cleanSummary && <CleanResultBanner summary={cleanSummary} onDismiss={() => setCleanSummary(null)} />}
           {renderScreen()}
         </main>
         {cleanRequest && (

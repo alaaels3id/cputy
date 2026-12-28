@@ -2,6 +2,7 @@ import * as os from 'os';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { SystemStats } from '../types';
+import { parseVmStat } from './vmStat';
 import { getOSInfo, getDiskStats, purgeSystemRAM, isMac, isWindows } from '../osChecker';
 
 const execAsync = promisify(exec);
@@ -88,21 +89,7 @@ async function updateMemoryStats() {
   if (isMac) {
     try {
       const { stdout } = await execAsync('vm_stat');
-      const lines = stdout.split('\n');
-      const pageSize = 4096;
-
-      for (const line of lines) {
-        if (line.includes('Pages wired down:')) {
-          const val = parseInt(line.replace(/[^0-9]/g, ''), 10);
-          wiredBytes = val * pageSize;
-        } else if (line.includes('Pages active:')) {
-          const val = parseInt(line.replace(/[^0-9]/g, ''), 10);
-          activeBytes = val * pageSize;
-        } else if (line.includes('Pages occupied by compressor:')) {
-          const val = parseInt(line.replace(/[^0-9]/g, ''), 10);
-          compressedBytes = val * pageSize;
-        }
-      }
+      ({ wiredBytes, activeBytes, compressedBytes } = parseVmStat(stdout));
       if (wiredBytes + activeBytes + compressedBytes > 0) {
         calculatedUsedMem = wiredBytes + activeBytes + compressedBytes;
       }

@@ -2,7 +2,8 @@ import React from 'react';
 import { clsx } from 'clsx';
 import { ByteSize } from './ByteSize';
 
-const TONES = {
+/** Background and text of each part of the disk. */
+export const DISK_TONES = {
   'disk-1': 'bg-ui-disk-1 text-ui-on-disk-1',
   'disk-2': 'bg-ui-disk-2 text-ui-on-disk-2',
   'disk-3': 'bg-ui-disk-3 text-ui-on-disk-3',
@@ -19,7 +20,7 @@ export interface DiskSegment {
   label: string;
   bytes: number;
   /** `reclaim` is space that will be freed; `reclaim-idle` could be, but is not selected. */
-  tone: keyof typeof TONES;
+  tone: keyof typeof DISK_TONES;
 }
 
 interface DiskBarProps {
@@ -52,7 +53,7 @@ export const DiskBar: React.FC<DiskBarProps> = ({ segments, totalBytes, label, d
           style={{ width: `${share * 100}%` }}
           className={clsx(
             'shrink-0 overflow-hidden transition-[width] duration-200 motion-reduce:transition-none',
-            TONES[segment.tone],
+            DISK_TONES[segment.tone],
             detailed && share >= MIN_SHARE_FOR_NAME && 'flex flex-col items-start justify-between px-2 py-2.5 text-[13px] leading-tight'
           )}
         >

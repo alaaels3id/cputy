@@ -3,7 +3,7 @@ import { CleanScreen, type CleanScreenContext } from '../components/CleanScreen'
 import { RevealButton } from '../components/RevealButton';
 import { useLanguage } from '../context/LanguageContext';
 import type { DuplicateGroup } from '../types';
-import { Button, CheckRow, EmptyState, HEADING_COLOR } from '../ui';
+import { Button, CheckRow, EmptyState } from '../ui';
 import { formatPath } from '../utils/formatters';
 import { withIds } from '../utils/selection';
 
@@ -61,7 +61,7 @@ export const DuplicatesView: React.FC<DuplicatesViewProps> = ({ groups, folder, 
           const kept = keptPath(group);
           return (
             <section key={group.hash}>
-              <h2 className={`mb-2 text-[17px] font-ui-bold wrap-anywhere ${HEADING_COLOR}`}>
+              <h2 className="mb-2 text-[17px] font-ui-bold wrap-anywhere">
                 <bdi>{group.files[0].name}</bdi>
               </h2>
               <ul>
