@@ -4,8 +4,8 @@ import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight } from 'lucide-
 import { applyTrashed, type TrashedItem } from '../../electron/storage/applyTrashed';
 import { RevealButton } from '../components/RevealButton';
 import { useLanguage } from '../context/LanguageContext';
-import { createMockStorageMap } from '../mockData';
-import type { StorageCategoryId, StorageEntry, StorageFolder, StorageMap } from '../types';
+import { createMockGrowth, createMockStorageMap } from '../mockData';
+import type { StorageCategoryId, StorageEntry, StorageGrowth, StorageFolder, StorageMap } from '../types';
 import {
   Button,
   ByteSize,
@@ -22,7 +22,7 @@ import {
   SegmentedControl,
   type DiskSegment,
 } from '../ui';
-import { formatBytes, formatPath, formatRelativeTime } from '../utils/formatters';
+import { formatBytes, formatChange, formatDay, formatPath, formatRelativeTime } from '../utils/formatters';
 import { totalSize, withIds } from '../utils/selection';
 import { treemap } from '../utils/treemap';
 
@@ -51,6 +51,9 @@ function removeFromFolders(stack: FolderView[], trashed: TrashedItem[]): FolderV
   });
 }
 
+/** Smaller changes would read as zero. */
+const MIN_SHOWN_CHANGE = 50 * 1024 * 1024;
+
 const nameOfPath = (path: string, homeFolder: string) => {
   const short = formatPath(path);
   return short === '~' ? homeFolder : short;
@@ -61,6 +64,7 @@ export const StorageMapView: React.FC = () => {
   const { text: { storageMap: text, cleaning }, language, isRTL } = useLanguage();
 
   const [map, setMap] = useState<StorageMap | null>(null);
+  const [growth, setGrowth] = useState<StorageGrowth | null>(null);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState<StorageCategoryId | null>(null);
@@ -81,6 +85,20 @@ export const StorageMapView: React.FC = () => {
       () => undefined // The user can analyze the disk again.
     );
   }, []);
+
+  // The saved map changes with every analysis and every item moved to the Trash.
+  useEffect(() => {
+    if (!map) return;
+    let current = true;
+    const reading = window.cputyAPI ? window.cputyAPI.getStorageGrowth() : Promise.resolve(createMockGrowth());
+    reading.then(
+      (next) => current && setGrowth(next),
+      () => undefined // Growth is extra: the map is complete without it.
+    );
+    return () => {
+      current = false;
+    };
+  }, [map]);
 
   // Selection never outlives the items on screen, so nothing hidden can be moved to the Trash.
   const showFolders = (next: FolderView[]) => {
@@ -180,29 +198,37 @@ export const StorageMapView: React.FC = () => {
         <EmptyState title={scanning ? text.scanning : text.emptyTitle} hint={text.emptyBody} />
       ) : (
         <div className="flex items-start gap-7">
-          <ul className="w-70 shrink-0">
-            {map.categories.map((entry, index) => (
-              <li key={entry.id} className="border-t border-ui-line">
-                <button
-                  type="button"
-                  aria-pressed={entry === category}
-                  onClick={() => {
-                    setCategoryId(entry.id);
-                    showFolders([]);
-                  }}
-                  className={clsx(
-                    'flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2 text-start',
-                    FOCUS_RING,
-                    entry === category ? 'bg-ui-selected' : 'hover:bg-ui-selected'
-                  )}
-                >
-                  <span aria-hidden="true" className={clsx('h-8 w-3.5 shrink-0 rounded-xs', DISK_TONES[TONES[Math.min(index, TONES.length - 1)]])} />
-                  <span className="min-w-0 flex-1 text-[15px] font-ui-semibold"><bdi>{text.categories[entry.id].name}</bdi></span>
-                  <ByteSize bytes={entry.size} className="text-[15px] font-ui-semibold" />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className="w-70 shrink-0">
+            <ul>
+              {map.categories.map((entry, index) => (
+                <li key={entry.id} className="border-t border-ui-line">
+                  <button
+                    type="button"
+                    aria-pressed={entry === category}
+                    onClick={() => {
+                      setCategoryId(entry.id);
+                      showFolders([]);
+                    }}
+                    className={clsx(
+                      'flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2 text-start',
+                      FOCUS_RING,
+                      entry === category ? 'bg-ui-selected' : 'hover:bg-ui-selected'
+                    )}
+                  >
+                    <span aria-hidden="true" className={clsx('h-8 w-3.5 shrink-0 rounded-xs', DISK_TONES[TONES[Math.min(index, TONES.length - 1)]])} />
+                    <span className="min-w-0 flex-1 text-[15px] font-ui-semibold"><bdi>{text.categories[entry.id].name}</bdi></span>
+                    <span className="text-end">
+                      <ByteSize bytes={entry.size} className="text-[15px] font-ui-semibold" />
+                      {Math.abs(growth?.categories[entry.id] ?? 0) >= MIN_SHOWN_CHANGE && (
+                        <span className="block text-[13px] text-ui-muted"><bdi dir="ltr">{formatChange(growth?.categories[entry.id] ?? 0)}</bdi></span>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {growth && <p className="mt-3 text-[13px] text-ui-muted">{text.growthHint(formatDay(growth.since, language))}</p>}
+          </div>
 
           <section className="flex min-w-0 flex-1 flex-col gap-4">
             <div className="flex flex-wrap items-start justify-between gap-3">

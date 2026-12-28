@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
 // Type-only import: the sandboxed preload may only require 'electron' at runtime.
-import type { AppUpdateStatus, CPUTYAPI, ScanProgressEvent } from './types';
+import type { AppUpdateStatus, CPUTYAPI, ScanProgressEvent, ScheduledScanResults } from './types';
 
 const api: CPUTYAPI = {
   getSystemStats: () => ipcRenderer.invoke('get-system-stats'),
@@ -13,7 +13,9 @@ const api: CPUTYAPI = {
   scanCloudAndLarge: (minSizeBytes?: number) => ipcRenderer.invoke('scan-cloud-and-large', minSizeBytes),
   scanDuplicates: (targetDir?: string) => ipcRenderer.invoke('scan-duplicates', targetDir),
   scanInstalledApps: () => ipcRenderer.invoke('scan-installed-apps'),
+  scanLeftovers: () => ipcRenderer.invoke('scan-leftovers'),
   cleanItems: (paths: string[], permanently?: boolean) => ipcRenderer.invoke('clean-items', paths, permanently),
+  getAppUsage: () => ipcRenderer.invoke('get-app-usage'),
   purgeRAM: (elevated?: boolean) => ipcRenderer.invoke('purge-ram', elevated),
   revealInFinder: (filePath: string) => ipcRenderer.invoke('reveal-in-finder', filePath),
   selectFolderDialog: () => ipcRenderer.invoke('select-folder-dialog'),
@@ -37,8 +39,18 @@ const api: CPUTYAPI = {
   openLogsFolder: () => ipcRenderer.invoke('open-logs-folder'),
   scanStorage: () => ipcRenderer.invoke('scan-storage'),
   getSavedStorageMap: () => ipcRenderer.invoke('get-saved-storage-map'),
+  getStorageGrowth: () => ipcRenderer.invoke('get-storage-growth'),
   listStorageFolder: (folderPath) => ipcRenderer.invoke('list-storage-folder', folderPath),
   trashStorageItems: (paths) => ipcRenderer.invoke('trash-storage-items', paths),
+  getScanSchedule: () => ipcRenderer.invoke('get-scan-schedule'),
+  updateScanSchedule: (changes) => ipcRenderer.invoke('update-scan-schedule', changes),
+  onScheduledScan: (callback) => {
+    const subscription = (_event: IpcRendererEvent, results: ScheduledScanResults) => callback(results);
+    ipcRenderer.on('scheduled-scan', subscription);
+    return () => {
+      ipcRenderer.removeListener('scheduled-scan', subscription);
+    };
+  },
   getUpdateStatus: () => ipcRenderer.invoke('get-update-status'),
   onUpdateStatusChange: (callback) => {
     const subscription = (_event: IpcRendererEvent, status: AppUpdateStatus) => callback(status);

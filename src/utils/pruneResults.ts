@@ -1,4 +1,4 @@
-import { CleanableItem, DuplicateGroup, InstalledApp, ScanResult } from '../types';
+import { AppLeftover, CleanableItem, DuplicateGroup, InstalledApp, ScanResult } from '../types';
 
 /**
  * Helpers that drop already-cleaned paths from scan results, so the UI can update
@@ -54,4 +54,13 @@ export function pruneInstalledApps(apps: InstalledApp[], cleaned: Set<string>): 
         totalSize: app.appSize + associatedFiles.reduce((acc, file) => acc + file.size, 0),
       };
     });
+}
+
+export function pruneLeftovers(leftovers: AppLeftover[], cleaned: Set<string>): AppLeftover[] {
+  return leftovers
+    .map((leftover) => {
+      const files = leftover.files.filter((file) => !cleaned.has(file.path));
+      return { ...leftover, files, totalSize: files.reduce((acc, file) => acc + file.size, 0) };
+    })
+    .filter((leftover) => leftover.files.length > 0);
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { clsx } from 'clsx';
 import { useLanguage } from '../context/LanguageContext';
+import { TopApps } from '../components/TopApps';
 import type { SystemStats } from '../types';
 import { Button, ByteSize, DiskBar, DISK_TONES, FactList, Notice, Page, PageHeader, SectionTitle, type DiskSegment } from '../ui';
 import { formatBytes, formatDuration } from '../utils/formatters';
@@ -117,7 +118,9 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({ stats, onRef
           )}
         </section>
 
-        <section className="flex flex-col gap-2.5 lg:col-span-2">
+        <TopApps />
+
+        <section className="flex flex-col gap-2.5">
           <SectionTitle>{text.computer}</SectionTitle>
           <FactList
             facts={[

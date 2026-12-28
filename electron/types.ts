@@ -77,6 +77,23 @@ export interface InstalledApp {
   quietUninstallString?: string;
 }
 
+/** Files an app left in the user's Library after it was deleted. */
+export interface AppLeftover {
+  /** The app's bundle identifier. */
+  id: string;
+  name: string;
+  files: InstalledApp['associatedFiles'];
+  totalSize: number;
+}
+
+/** What an app and its helper processes use now. */
+export interface AppUsage {
+  name: string;
+  /** Share of the whole processor, 0 to 100. */
+  cpuPercent: number;
+  memoryBytes: number;
+}
+
 export type PlatformType = 'win32' | 'darwin' | 'linux';
 
 /** Whether macOS lets the app read protected folders (Mail, Messages, Safari, other apps' data). */
@@ -151,6 +168,7 @@ export type ScanKind =
   | 'cloud_large'
   | 'duplicates'
   | 'apps'
+  | 'leftovers'
   | 'storage'
   | 'storage_folder';
 
@@ -215,6 +233,16 @@ export interface StorageMap {
   durationMs: number;
 }
 
+/** What changed between an earlier analysis and the saved map. */
+export interface StorageGrowth {
+  /** When the earlier analysis ran: about a week before, or as near to that as there is one. */
+  since: number;
+  /** Bytes added, or removed when negative. */
+  categories: Partial<Record<StorageCategoryId, number>>;
+  /** The items that grew most, largest first. */
+  items: Array<{ path: string; name: string; growth: number }>;
+}
+
 export interface StorageFolder {
   path: string;
   size: number;
@@ -222,6 +250,22 @@ export interface StorageFolder {
   children: StorageEntry[];
   unreadableDirectories: number;
 }
+
+export interface ScanSchedule {
+  frequency: 'off' | 'daily' | 'weekly';
+  /** 0 is Sunday. Used when weekly. */
+  weekday: number;
+  /** 0 to 23, in local time. */
+  hour: number;
+}
+
+export interface ScanScheduleStatus extends ScanSchedule {
+  /** Now when a scan is due and about to start; null when the schedule is off. */
+  nextRunAt: number | null;
+}
+
+/** What a scheduled scan found, for the cleaning screens. */
+export type ScheduledScanResults = Record<'system' | 'developer' | 'browsers' | 'photos', ScanResult | null>;
 
 export interface ScanProgressEvent {
   scan: ScanKind;
@@ -282,7 +326,11 @@ export interface CPUTYAPI {
   scanCloudAndLarge: (minSizeBytes?: number) => Promise<{ cloud: ScanResult; largeFiles: ScanResult }>;
   scanDuplicates: (targetDir?: string) => Promise<DuplicateGroup[]>;
   scanInstalledApps: () => Promise<InstalledApp[]>;
+  /** Files of deleted apps. macOS only: elsewhere the list is empty. */
+  scanLeftovers: () => Promise<AppLeftover[]>;
   cleanItems: (paths: string[], permanently?: boolean) => Promise<CleanResult>;
+  /** The apps that use most of the processor and memory. Takes about two seconds. */
+  getAppUsage: () => Promise<AppUsage[]>;
   purgeRAM: (elevated?: boolean) => Promise<{ success: boolean; message: string }>;
   revealInFinder: (filePath: string) => Promise<void>;
   selectFolderDialog: () => Promise<string | null>;
@@ -301,8 +349,13 @@ export interface CPUTYAPI {
   openLogsFolder: () => Promise<void>;
   scanStorage: () => Promise<StorageMap>;
   getSavedStorageMap: () => Promise<StorageMap | null>;
+  /** Null until two analyses at least a day apart can be compared. */
+  getStorageGrowth: () => Promise<StorageGrowth | null>;
   listStorageFolder: (folderPath: string) => Promise<StorageFolder>;
   trashStorageItems: (paths: string[]) => Promise<TrashStorageResult>;
+  getScanSchedule: () => Promise<ScanScheduleStatus>;
+  updateScanSchedule: (changes: Partial<ScanSchedule>) => Promise<ScanScheduleStatus>;
+  onScheduledScan: (callback: (results: ScheduledScanResults) => void) => () => void;
   getUpdateStatus?: () => Promise<AppUpdateStatus>;
   onUpdateStatusChange?: (callback: (status: AppUpdateStatus) => void) => () => void;
 }

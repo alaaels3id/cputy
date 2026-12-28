@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { clsx } from 'clsx';
+import { ScheduleSettings } from '../components/ScheduleSettings';
 import { SettingRow } from '../components/SettingRow';
 import { SoftwareUpdateRow } from '../components/SoftwareUpdateRow';
 import { useFont } from '../context/FontContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import type { NotificationSettings } from '../types';
-import { Button, FOCUS_RING, INPUT_ACCENT, Page, PageHeader, SectionTitle, SegmentedControl } from '../ui';
+import { Button, FOCUS_RING, INPUT_ACCENT, Page, PageHeader, SectionTitle, SegmentedControl, SELECT } from '../ui';
 
 const DEFAULT_NOTIFICATIONS: NotificationSettings = {
   enabled: true,
@@ -21,7 +22,6 @@ const DEFAULT_NOTIFICATIONS: NotificationSettings = {
 
 const THRESHOLDS = [50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];
 const LANGUAGES = [{ value: 'ar', label: 'العربية' }, { value: 'en', label: 'English' }] as const;
-const SELECT = clsx('h-11 cursor-pointer rounded-md border border-ui-muted bg-ui-panel px-3 text-[15px]', FOCUS_RING);
 
 export const SettingsView: React.FC = () => {
   const { t, language, setLanguage, text: { screens: { settings: text } } } = useLanguage();
@@ -88,6 +88,8 @@ export const SettingsView: React.FC = () => {
           </select>
         </SettingRow>
       </section>
+
+      <ScheduleSettings />
 
       <section>
         <div className="mb-2.5 flex items-center justify-between gap-3">

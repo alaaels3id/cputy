@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { clsx } from 'clsx';
 import { useLanguage } from '../context/LanguageContext';
-import type { ScanResult, StorageMap } from '../types';
-import { Button, ByteSize, DiskBar, FOCUS_RING } from '../ui';
+import { createMockGrowth } from '../mockData';
+import type { ScanResult, StorageGrowth, StorageMap } from '../types';
+import { Button, ByteSize, DiskBar, FactList, FOCUS_RING, SectionTitle } from '../ui';
 import { diskSegments, type DiskUsage } from '../utils/diskSegments';
-import { formatBytes, formatRelativeTime } from '../utils/formatters';
+import { formatBytes, formatChange, formatDay, formatPath, formatRelativeTime, formatWeekdayTime } from '../utils/formatters';
 import { defaultItems, totalSize } from '../utils/selection';
 import type { JunkCategory } from './JunkView';
 
@@ -18,6 +20,7 @@ interface SmartScanViewProps {
   onOpenCategory: (category: JunkCategory) => void;
 }
 
+const MAX_GROWN = 4;
 const isolate = (value: string) => `\u2066${value}\u2069`;
 
 /** How much space can come back, where it is, and one button to get it. */
@@ -33,17 +36,28 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
 }) => {
   const { t, language, text: { cleaning: text, storageMap } } = useLanguage();
   const [map, setMap] = useState<StorageMap | null>(null);
+  const [growth, setGrowth] = useState<StorageGrowth | null>(null);
+  const [nextScanAt, setNextScanAt] = useState<number | null>(null);
 
   useEffect(() => {
     let current = true;
-    window.cputyAPI?.getSavedStorageMap().then(
+    const api = window.cputyAPI;
+    if (!api) {
+      setGrowth(createMockGrowth());
+      return;
+    }
+    api.getSavedStorageMap().then(
       (saved) => current && setMap(saved),
       () => undefined // Without a map the bar shows used space as one part.
     );
+    // Both are extra: without them the screen only leaves their part out.
+    api.getStorageGrowth().then((saved) => current && setGrowth(saved), () => undefined);
+    api.getScanSchedule().then((schedule) => current && setNextScanAt(schedule.nextRunAt), () => undefined);
     return () => {
       current = false;
     };
-  }, []);
+    // A scheduled scan brings new results together with a new map.
+  }, [results]);
 
   // Only what is selected from the start: the number shown is the number the button cleans.
   const sources = (
@@ -63,6 +77,8 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
   const [number, unit] = formatBytes(bytes).split(' ');
 
   const hasSpace = bytes > 0;
+  const grown = growth?.items.slice(0, MAX_GROWN) ?? [];
+  const hasAside = grown.length > 0 || nextScanAt !== null;
   const title = hasSpace ? text.reclaimable : isScanning ? text.scanning : scannedAt ? text.nothingFound : text.notScanned;
   const hint =
     isScanning && !hasSpace
@@ -121,31 +137,51 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
         </section>
       )}
 
-      {hasSpace && (
-        <section>
-          <h2 className="mb-2.5 text-lg font-ui-bold">{text.whereFrom}</h2>
-          <ul>
-            {sources.filter((source) => source.bytes > 0).map((source) => (
-              <li key={source.id} className="border-t border-ui-line">
-                <button
-                  type="button"
-                  onClick={() => onOpenCategory(source.id)}
-                  className={`-mx-3 flex w-[calc(100%+1.5rem)] cursor-pointer items-center gap-3.5 rounded-sm px-3 py-2.5 text-start hover:bg-ui-selected ${FOCUS_RING}`}
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-base font-ui-semibold">{source.name}</span>
-                    <span className="block text-sm text-ui-muted">{text.sources[source.id]}</span>
-                  </span>
-                  <span aria-hidden="true" className="h-2 w-40 overflow-hidden rounded-xs bg-ui-selected">
-                    <span className="block h-full bg-ui-reclaim" style={{ width: `${largest > 0 ? (source.bytes / largest) * 100 : 0}%` }} />
-                  </span>
-                  <ByteSize bytes={source.bytes} className="w-20 text-end text-base font-ui-semibold" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <div className={clsx('grid gap-x-12 gap-y-7', hasSpace && hasAside && 'lg:grid-cols-[3fr_2fr]')}>
+        {hasSpace && (
+          <section>
+            <h2 className="mb-2.5 text-lg font-ui-bold">{text.whereFrom}</h2>
+            <ul>
+              {sources.filter((source) => source.bytes > 0).map((source) => (
+                <li key={source.id} className="border-t border-ui-line">
+                  <button
+                    type="button"
+                    onClick={() => onOpenCategory(source.id)}
+                    className={`-mx-3 flex w-[calc(100%+1.5rem)] cursor-pointer items-center gap-3.5 rounded-sm px-3 py-2.5 text-start hover:bg-ui-selected ${FOCUS_RING}`}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base font-ui-semibold">{source.name}</span>
+                      <span className="block text-sm text-ui-muted">{text.sources[source.id]}</span>
+                    </span>
+                    <span aria-hidden="true" className="h-2 w-24 overflow-hidden xl:w-40 rounded-xs bg-ui-selected">
+                      <span className="block h-full bg-ui-reclaim" style={{ width: `${largest > 0 ? (source.bytes / largest) * 100 : 0}%` }} />
+                    </span>
+                    <ByteSize bytes={source.bytes} className="w-20 text-end text-base font-ui-semibold" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {hasAside && (
+          <div className="flex flex-col gap-7">
+            {growth && grown.length > 0 && (
+              <section>
+                <div className="mb-2.5"><SectionTitle>{text.grewSince(formatDay(growth.since, language))}</SectionTitle></div>
+                <ul>
+                  {grown.map((item) => (
+                    <li key={item.path} title={formatPath(item.path)} className="flex min-h-12 items-center justify-between gap-3 border-t border-ui-line text-base">
+                      <span dir="ltr" className="min-w-0 truncate">{item.name === item.path ? formatPath(item.path) : item.name}</span>
+                      <bdi dir="ltr" className="whitespace-nowrap font-ui-semibold">{formatChange(item.growth)}</bdi>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {nextScanAt !== null && <FactList facts={[{ label: text.nextScan, value: formatWeekdayTime(nextScanAt, language) }]} />}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
