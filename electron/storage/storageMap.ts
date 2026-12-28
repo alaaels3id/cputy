@@ -22,7 +22,9 @@ import type { StorageCategory, StorageCategoryId, StorageEntry, StorageFolder, S
 const execFileAsync = promisify(execFile);
 
 /** Items listed per category, and per folder when drilling down. */
-const TOP_ITEMS = 20;
+export const TOP_ITEMS = 20;
+/** Categories whose folders say nothing by themselves, such as the home folder: list what is in them. */
+const LISTED_BY_CONTENT: ReadonlySet<StorageCategoryId> = new Set(['personal', 'app_data']);
 const FOLDER_CHILDREN = 200;
 
 export interface CategoryDefinition {
@@ -181,10 +183,10 @@ interface MeasuredCategory {
 function topItemsFor(category: MeasuredCategory): StorageEntry[] {
   // One folder: show what is inside it. Several: show the folders themselves.
   const items =
-    category.walked.length === 1
-      ? category.walked[0].result.children
+    category.walked.length === 1 || LISTED_BY_CONTENT.has(category.id)
+      ? category.walked.flatMap(({ result }) => result.children)
       : category.walked.map(({ path: p, result }) => ({ name: p, path: p, size: result.size, isDirectory: true }));
-  return items.filter((item) => item.size > 0).slice(0, TOP_ITEMS);
+  return items.filter((item) => item.size > 0).sort((a, b) => b.size - a.size).slice(0, TOP_ITEMS);
 }
 
 /**

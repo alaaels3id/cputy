@@ -1,4 +1,4 @@
-import type { CleanableItem, DuplicateGroup, InstalledApp, ScanResult, StorageCategory, StorageCategoryId, StorageEntry, StorageMap, SystemStats } from './types';
+import type { AppLeftover, AppUsage, CleanableItem, DuplicateGroup, InstalledApp, ScanResult, StorageCategory, StorageCategoryId, StorageEntry, StorageGrowth, StorageMap, SystemStats } from './types';
 
 // Sample data for opening the interface in a browser, where Electron's API does not exist.
 
@@ -150,3 +150,39 @@ export function createMockStorageMap(): StorageMap {
     durationMs: 48000,
   };
 }
+
+export const createMockGrowth = (): StorageGrowth => ({
+  since: Date.now() - 7 * DAY,
+  categories: { developer: 6.1 * GB, personal: 3.4 * GB, app_data: -1.2 * GB, caches: 0.8 * GB },
+  items: [
+    { path: '/Users/me/Library/Developer/DerivedData', name: 'DerivedData', growth: 6.1 * GB },
+    { path: '/Users/me/Downloads', name: 'Downloads', growth: 3.4 * GB },
+    { path: '/Users/me/Library/Caches/Google', name: 'Google', growth: 0.8 * GB },
+  ],
+});
+
+export const createMockLeftovers = (): AppLeftover[] => [
+  {
+    id: 'com.example.Chatter',
+    name: 'Chatter',
+    totalSize: 1.2 * GB,
+    files: [
+      { path: '/Users/me/Library/Application Support/Chatter', type: 'support', size: 0.9 * GB },
+      { path: '/Users/me/Library/Caches/com.example.Chatter', type: 'cache', size: 0.3 * GB },
+    ],
+  },
+  {
+    id: 'com.example.Paint',
+    name: 'Paint',
+    totalSize: 0.1 * GB,
+    files: [{ path: '/Users/me/Library/Containers/com.example.Paint', type: 'container', size: 0.1 * GB }],
+  },
+];
+
+export const createMockUsage = (): AppUsage[] => [
+  { name: 'Google Chrome', cpuPercent: 7.2, memoryBytes: 3.1 * GB },
+  { name: 'Xcode', cpuPercent: 4.8, memoryBytes: 2.6 * GB },
+  { name: 'Docker', cpuPercent: 2.1, memoryBytes: 2.2 * GB },
+  { name: 'Figma', cpuPercent: 1.4, memoryBytes: 1.3 * GB },
+  { name: 'Spotify', cpuPercent: 0.6, memoryBytes: 0.4 * GB },
+];

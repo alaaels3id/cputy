@@ -41,3 +41,18 @@ export function formatDuration(seconds: number, language: Language): string {
     shown.map(({ unit, value }) => new Intl.NumberFormat(language, { style: 'unit', unit, unitDisplay: 'long' }).format(value))
   );
 }
+
+/** A signed size: "+3.4 GB", "−1.2 GB". */
+export function formatChange(bytes: number): string {
+  return `${bytes < 0 ? '\u2212' : '+'}${formatBytes(Math.abs(bytes))}`;
+}
+
+/** A day of the year: "21 December". */
+export function formatDay(timestamp: number, language: Language): string {
+  return new Intl.DateTimeFormat(language, { day: 'numeric', month: 'long' }).format(timestamp);
+}
+
+/** A moment in the coming days: "Sunday, 10:00 AM". */
+export function formatWeekdayTime(timestamp: number, language: Language): string {
+  return new Intl.DateTimeFormat(language, { weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(timestamp);
+}

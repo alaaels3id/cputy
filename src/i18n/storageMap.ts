@@ -25,6 +25,8 @@ interface StorageMapText {
   asList: string;
   layout: string;
   sizeHint: string;
+  /** Explains the small number under each category. */
+  growthHint: (when: string) => string;
   viewOnly: string;
   usedOf: (used: string, total: string) => string;
   unmeasuredGrant: string;
@@ -65,6 +67,7 @@ export const storageMapEn: StorageMapText = {
   asList: 'List',
   layout: 'Show items as',
   sizeHint: `Each square is as big as the space it takes. ${isWin ? 'Ctrl' : '⌘'}-click selects several.`,
+  growthHint: (when) => `The small number is the change since ${when}.`,
   viewOnly: 'view only',
   usedOf: (used, total) => `${used} of ${total} used`,
   unmeasuredGrant: 'Grant Full Disk Access',
@@ -128,6 +131,7 @@ export const storageMapAr: StorageMapText = {
   asList: 'قائمة',
   layout: 'طريقة العرض',
   sizeHint: `كل مربع حجمه على قد مساحته. ${isWin ? 'Ctrl' : '⌘'} مع الضغط بيختار أكتر من واحد.`,
+  growthHint: (when) => `الرقم الصغير هو التغيّر من ${when}.`,
   viewOnly: 'للعرض فقط',
   usedOf: (used, total) => `مستخدم ${used} من ${total}`,
   unmeasuredGrant: 'فعّل الوصول الكامل للقرص',

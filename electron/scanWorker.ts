@@ -13,6 +13,7 @@ import { scanPhotosJunk } from './scanners/photosScanner';
 import { scanCloudAndLarge } from './scanners/cloudAndLargeScanner';
 import { scanDuplicates } from './scanners/duplicateScanner';
 import { scanInstalledApps } from './scanners/uninstallerScanner';
+import { scanLeftovers } from './scanners/leftoverScanner';
 import { buildStorageMap, listStorageFolder } from './storage/storageMap';
 
 // Electron's fs treats every .asar file as a folder. Other Electron apps in /Applications ship
@@ -27,6 +28,7 @@ const runners: Record<ScanKind, (report: ProgressCallback, args: unknown[]) => P
   browsers: (report) => scanBrowsers(report),
   photos: (report) => scanPhotosJunk(report),
   apps: (report) => scanInstalledApps(report),
+  leftovers: (report) => scanLeftovers(report),
   cloud_large: (report, [minSize]) => scanCloudAndLarge(minSize as number | undefined, report),
   duplicates: (report, [dir]) => scanDuplicates(dir as string | undefined, report),
   storage: (report) => buildStorageMap(report),

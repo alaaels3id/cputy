@@ -19,7 +19,17 @@ import { cancelScans, withScanProgress } from './scanProgress';
 import { runScanInWorker, stopScanWorker } from './scanWorkerHost';
 import { FULL_DISK_ACCESS_SETTINGS_URL, getFullDiskAccessStatus } from './permissions';
 import { getLogDirectory, initLogging } from './logger';
-import type { DuplicateGroup, InstalledApp, ScanKind, ScanResult, StorageFolder, StorageMap, TrashStorageResult } from './types';
+import type {
+  AppLeftover,
+  DuplicateGroup,
+  InstalledApp,
+  ScanKind,
+  ScanResult,
+  ScheduledScanResults,
+  StorageFolder,
+  StorageMap,
+  TrashStorageResult,
+} from './types';
 import {
   forgetStorageItem,
   isTrashableStoragePath,
@@ -29,7 +39,11 @@ import {
   wasShownByStorageMap,
 } from './storage/storageTrash';
 import { applyTrashed } from './storage/applyTrashed';
-import { pathExists } from './scanners/fsUtils';
+import { readStorageGrowth, readStorageMap, saveAnalysis, writeStorageMap } from './storage/storageStore';
+import { getScanSchedule, startScheduledScans, stopScheduledScans, updateScanSchedule } from './schedule/scheduledScan';
+import { defaultItems, totalSize } from './scanners/defaultItems';
+import { getAppUsage } from './scanners/processUsage';
+import { formatBytes, pathExists } from './scanners/fsUtils';
 import {
   DEV_SERVER_URL,
   assertStringArray,
@@ -70,6 +84,37 @@ if (!gotTheLock) {
 
 let mainWindow: BrowserWindow | null = null;
 let isQuitting = false;
+
+function showWindow(): void {
+  if (!mainWindow) {
+    createWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+/** The scheduled scan: finds what can be cleaned, analyzes the disk, and tells the user. */
+async function runScheduledScan(): Promise<void> {
+  const scan = <T>(kind: ScanKind) => runScanInWorker<T>(kind, [], () => undefined, new AbortController().signal);
+  const results: ScheduledScanResults = { system: null, developer: null, browsers: null, photos: null };
+  // One at a time, to stay out of the way of whatever the user is doing.
+  for (const kind of ['system', 'developer', 'browsers', 'photos'] as const) {
+    results[kind] = await scan<ScanResult>(kind).then(registerScanResult, () => null);
+  }
+  await saveAnalysis(await scan<StorageMap>('storage'));
+
+  mainWindow?.webContents.send('scheduled-scan', results);
+  const bytes = totalSize(Object.values(results).flatMap(defaultItems));
+  if (bytes > 0) {
+    sendDesktopNotification({
+      title: `You can free ${formatBytes(bytes, 1)}`,
+      body: 'The scheduled scan is done. Nothing was removed: open CPUTY to review it.',
+      onClick: showWindow,
+    });
+  }
+}
 
 function createWindow() {
   const iconPath = getAppIconPath();
@@ -169,6 +214,9 @@ app.whenReady().then(() => {
   handleTrusted('scan-photos-junk', async (event) => registerScanResult(await runScan<ScanResult>(event.sender, 'photos')));
   handleTrusted('scan-installed-apps', async (event) => registerScanResult(await runScan<InstalledApp[]>(event.sender, 'apps')));
 
+  handleTrusted('scan-leftovers', async (event) => registerScanResult(await runScan<AppLeftover[]>(event.sender, 'leftovers')));
+  handleTrusted('get-app-usage', () => getAppUsage());
+
   handleTrusted('scan-cloud-and-large', async (event, minSizeBytes: unknown) => {
     const minSize = optionalPositiveNumber(minSizeBytes, 'minSizeBytes');
     return registerScanResult(await runScan<ScanResult>(event.sender, 'cloud_large', [minSize]));
@@ -182,19 +230,16 @@ app.whenReady().then(() => {
   // Storage map. Its items are never registered with the cleaners' allowlist: they can only be
   // moved to the Trash through trash-storage-items, under stricter rules (storage/storageTrash.ts).
   // The last map is saved so the page opens with it at once.
-  const storageMapFile = () => path.join(app.getPath('userData'), 'storage-map.json');
   handleTrusted('scan-storage', async (event) => {
     const map = registerStorageMap(await runScan<StorageMap>(event.sender, 'storage'));
-    fs.promises.writeFile(storageMapFile(), JSON.stringify(map)).catch((err) => console.warn('[CPUTY] Could not save the storage map:', err));
+    await saveAnalysis(map);
     return map;
   });
   handleTrusted('get-saved-storage-map', async () => {
-    try {
-      return registerStorageMap(JSON.parse(await fs.promises.readFile(storageMapFile(), 'utf8')) as StorageMap);
-    } catch {
-      return null;
-    }
+    const map = await readStorageMap();
+    return map && registerStorageMap(map);
   });
+  handleTrusted('get-storage-growth', () => readStorageGrowth());
   handleTrusted('list-storage-folder', async (event, folderPath: unknown) => {
     const folder = optionalAbsolutePath(folderPath, 'folderPath');
     if (!folder) throw new Error('folderPath is required');
@@ -219,11 +264,9 @@ app.whenReady().then(() => {
     }
     if (result.trashed.length > 0) {
       // Keep the saved map in step, so reopening the page does not show the items again.
-      try {
-        const saved = JSON.parse(await fs.promises.readFile(storageMapFile(), 'utf8')) as StorageMap;
-        await fs.promises.writeFile(storageMapFile(), JSON.stringify(applyTrashed(saved, result.trashed)));
-      } catch {
-        // No saved map yet: nothing to update.
+      const saved = await readStorageMap();
+      if (saved) {
+        await writeStorageMap(applyTrashed(saved, result.trashed)).catch((err) => console.warn('[CPUTY] Could not update the storage map:', err));
       }
     }
     return result;
@@ -269,6 +312,8 @@ app.whenReady().then(() => {
 
   handleTrusted('get-notification-settings', () => getNotificationSettings());
   handleTrusted('update-notification-settings', (_event, settings: unknown) => saveNotificationSettings(settings));
+  handleTrusted('get-scan-schedule', () => getScanSchedule());
+  handleTrusted('update-scan-schedule', (_event, changes: unknown) => updateScanSchedule(changes));
   handleTrusted('test-notification', () => sendTestDesktopNotification());
 
   handleTrusted('select-folder-dialog', async () => {
@@ -317,20 +362,15 @@ app.whenReady().then(() => {
     console.error('[CPUTY] Error initializing tray:', err);
   }
 
-  app.on('activate', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.show();
-      mainWindow.focus();
-    } else {
-      createWindow();
-    }
-  });
+  startScheduledScans(runScheduledScan);
+
+  app.on('activate', showWindow);
 });
 
 app.on('before-quit', () => {
   isQuitting = true;
   destroyTray();
+  stopScheduledScans();
   stopScanWorker();
 });
 

@@ -8,9 +8,9 @@ import { Sidebar } from './components/Sidebar';
 import { useLanguage } from './context/LanguageContext';
 import { useFullDiskAccess } from './hooks/useFullDiskAccess';
 import { useScanProgress } from './hooks/useScanProgress';
-import { createMockScan, createMockStats } from './mockData';
-import type { DuplicateGroup, InstalledApp, ScanCategory, ScanResult, SystemStats } from './types';
-import { pruneDuplicateGroups, pruneInstalledApps, pruneScanResult } from './utils/pruneResults';
+import { createMockLeftovers, createMockScan, createMockStats } from './mockData';
+import type { AppLeftover, DuplicateGroup, InstalledApp, ScanCategory, ScanResult, SystemStats } from './types';
+import { pruneDuplicateGroups, pruneInstalledApps, pruneLeftovers, pruneScanResult } from './utils/pruneResults';
 import { defaultItems, totalSize } from './utils/selection';
 import { DuplicatesView } from './views/DuplicatesView';
 import { JunkView, type JunkCategory } from './views/JunkView';
@@ -20,7 +20,7 @@ import { SmartScanView } from './views/SmartScanView';
 import { SpeedTestView } from './views/SpeedTestView';
 import { StorageMapView } from './views/StorageMapView';
 import { SystemHealthView } from './views/SystemHealthView';
-import { UninstallerView } from './views/UninstallerView';
+import { UninstallerView, type LeftoverSearch } from './views/UninstallerView';
 
 type JunkResults = Record<JunkCategory, ScanResult | null>;
 
@@ -46,6 +46,10 @@ export const App: React.FC = () => {
   const [largeFiles, setLargeFiles] = useState<ScanResult | null>(null);
   const [duplicates, setDuplicates] = useState<Duplicates>({ groups: [], folder: null, scannedAt: 0 });
   const [installedApps, setInstalledApps] = useState<InstalledApp[]>([]);
+
+  /** Null until the first search for them. */
+  const [leftovers, setLeftovers] = useState<AppLeftover[] | null>(null);
+  const [leftoverSearch, setLeftoverSearch] = useState<LeftoverSearch>('idle');
 
   const [cleanRequest, setCleanRequest] = useState<CleanRequest | null>(null);
   const [cleanSummary, setCleanSummary] = useState<CleanSummary | null>(null);
@@ -111,6 +115,19 @@ export const App: React.FC = () => {
     runSmartScan();
   }, [runSmartScan]);
 
+  useEffect(
+    () =>
+      window.cputyAPI?.onScheduledScan((results) =>
+        setJunk((previous) => ({
+          system: results.system ?? previous.system,
+          developer: results.developer ?? previous.developer,
+          browsers: results.browsers ?? previous.browsers,
+          photos: results.photos ?? previous.photos,
+        }))
+      ),
+    []
+  );
+
   /** Runs one screen's own scan. A failed or cancelled scan keeps the previous results. */
   const runScan = async <T,>(scan: () => Promise<T> | undefined, onResult: (result: T) => void) => {
     setIsScanning(true);
@@ -138,6 +155,7 @@ export const App: React.FC = () => {
     setLargeFiles((result) => pruneScanResult(result, cleaned));
     setDuplicates((current) => ({ ...current, groups: pruneDuplicateGroups(current.groups, cleaned) }));
     setInstalledApps((apps) => pruneInstalledApps(apps, cleaned));
+    setLeftovers((current) => current && pruneLeftovers(current, cleaned));
   };
 
   const executeClean = async ({ paths, size }: CleanRequest, mode: CleanMode) => {
@@ -185,6 +203,29 @@ export const App: React.FC = () => {
       title: text.uninstallTitle(selection.length, selection[0]?.app.name ?? ''),
       description: text.uninstallDesc,
     });
+  };
+
+  const handleRemoveLeftovers = (selection: AppLeftover[]) => {
+    const { leftoverTitle, leftoverBody } = text.screens.uninstaller;
+    setCleanRequest({
+      paths: selection.flatMap((leftover) => leftover.files.map((file) => file.path)),
+      size: totalSize(selection.map((leftover) => ({ size: leftover.totalSize }))),
+      title: leftoverTitle(selection.length, `\u2068${selection[0]?.name ?? ''}\u2069`),
+      description: leftoverBody,
+      // Only the Trash, so a wrong guess can be undone.
+      mode: 'trash',
+    });
+  };
+
+  const scanLeftovers = async () => {
+    setLeftoverSearch('running');
+    try {
+      setLeftovers(window.cputyAPI ? await window.cputyAPI.scanLeftovers() : createMockLeftovers());
+      setLeftoverSearch('idle');
+    } catch (err) {
+      console.error('Could not look for files of deleted apps:', err);
+      setLeftoverSearch('failed');
+    }
   };
 
   const rescanApps = () => {
@@ -251,7 +292,19 @@ export const App: React.FC = () => {
           />
         );
       case 'uninstaller':
-        return <UninstallerView apps={installedApps} isScanning={isScanning} isCleaning={isCleaning} onUninstall={handleUninstall} onRescan={rescanApps} />;
+        return (
+          <UninstallerView
+            apps={installedApps}
+            leftovers={leftovers}
+            leftoverSearch={leftoverSearch}
+            isScanning={isScanning}
+            isCleaning={isCleaning}
+            onUninstall={handleUninstall}
+            onRemoveLeftovers={handleRemoveLeftovers}
+            onRescan={rescanApps}
+            onScanLeftovers={scanLeftovers}
+          />
+        );
       case 'monitor':
         return <SystemHealthView stats={systemStats} onRefresh={fetchStats} />;
       case 'speed_test':

@@ -14,4 +14,4 @@ export { RadioOptions, type Option } from './RadioOptions';
 export { SearchInput } from './SearchInput';
 export { SectionTitle } from './SectionTitle';
 export { SegmentedControl } from './SegmentedControl';
-export { FOCUS_RING, INPUT_ACCENT } from './styles';
+export { FOCUS_RING, INPUT_ACCENT, SELECT } from './styles';
