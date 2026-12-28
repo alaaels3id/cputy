@@ -25,15 +25,19 @@ export function formatRelativeTime(timestamp: number, language: Language): strin
 
 /** Shortens the user's home folder to ~. */
 export function formatPath(fullPath: string): string {
-  return fullPath.replace(/^(\/Users\/[^/]+|[A-Za-z]:\\Users\\[^\\]+)(?=[/\\]|$)/, '~');
+  return fullPath.replace(/^(\/Users\/(?!Shared(?:\/|$))[^/]+|[A-Za-z]:\\Users\\(?!Public(?:\\|$))[^\\]+)(?=[/\\]|$)/, '~');
 }
 
-export function formatDuration(seconds: number): string {
-  const d = Math.floor(seconds / (3600 * 24));
-  const h = Math.floor((seconds % (3600 * 24)) / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
+/** A length of time in its two largest units: "5 days, 3 hours". */
+export function formatDuration(seconds: number, language: Language): string {
+  const units = [
+    { unit: 'day', value: Math.floor(seconds / 86400) },
+    { unit: 'hour', value: Math.floor((seconds % 86400) / 3600) },
+    { unit: 'minute', value: Math.floor((seconds % 3600) / 60) },
+  ];
+  const first = units.findIndex(({ value }) => value > 0);
+  const shown = first === -1 ? units.slice(-1) : units.slice(first, first + 2).filter(({ value }) => value > 0);
+  return new Intl.ListFormat(language, { type: 'unit' }).format(
+    shown.map(({ unit, value }) => new Intl.NumberFormat(language, { style: 'unit', unit, unitDisplay: 'long' }).format(value))
+  );
 }

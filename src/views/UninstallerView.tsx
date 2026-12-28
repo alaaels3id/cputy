@@ -1,337 +1,158 @@
-import React, { useState, useMemo } from 'react';
-import {
-  Package,
-  Trash2,
-  ExternalLink,
-  CheckSquare,
-  Square,
-  MinusSquare,
-  ChevronDown,
-  ChevronRight,
-  Search,
-  Folder,
-  RotateCw,
-} from 'lucide-react';
-import { InstalledApp } from '../types';
-import { formatBytes } from '../utils/formatters';
+import React, { useState } from 'react';
+import { clsx } from 'clsx';
+import { RevealButton } from '../components/RevealButton';
 import { useLanguage } from '../context/LanguageContext';
-import { RichText } from '../components/RichText';
+import type { InstalledApp } from '../types';
+import {
+  ActionBar,
+  Button,
+  ByteSize,
+  DiskBar,
+  DISK_TONES,
+  EmptyState,
+  FOCUS_RING,
+  INPUT_ACCENT,
+  Page,
+  PageHeader,
+  SearchInput,
+} from '../ui';
+import { formatPath } from '../utils/formatters';
+import { withIds } from '../utils/selection';
 
 interface UninstallerViewProps {
   apps: InstalledApp[];
   isScanning: boolean;
-  onUninstall: (appsToUninstall: { app: InstalledApp; paths: string[] }[]) => void;
+  isCleaning: boolean;
+  onUninstall: (selection: { app: InstalledApp; paths: string[] }[]) => void;
   onRescan: () => void;
 }
 
-export const UninstallerView: React.FC<UninstallerViewProps> = ({
-  apps,
-  isScanning,
-  onUninstall,
-  onRescan,
-}) => {
-  const { t, text, isRTL } = useLanguage();
-  const [selectedAppIds, setSelectedAppIds] = useState<Set<string>>(new Set());
-  const [expandedAppIds, setExpandedAppIds] = useState<Set<string>>(new Set());
-  const [searchQuery, setSearchQuery] = useState('');
+const TONES = ['disk-1', 'disk-2', 'disk-3', 'disk-4', 'disk-5', 'disk-6'] as const;
+const toneAt = (index: number) => TONES[Math.min(index, TONES.length - 1)];
 
-  const toggleExpand = (id: string) => {
-    setExpandedAppIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+const withPaths = (app: InstalledApp) => ({ app, paths: [app.appPath, ...app.associatedFiles.map((file) => file.path)] });
 
-  const toggleSelect = (id: string) => {
-    setSelectedAppIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+/** Installed apps, and everything the chosen one keeps on the disk. */
+export const UninstallerView: React.FC<UninstallerViewProps> = ({ apps, isScanning, isCleaning, onUninstall, onRescan }) => {
+  const { t, text: { screens: { uninstaller: text }, cleaning } } = useLanguage();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const [query, setQuery] = useState('');
 
-  const selectAll = () => {
-    const next = new Set<string>();
-    filteredApps.forEach((app) => next.add(app.id));
-    setSelectedAppIds(next);
-  };
+  const search = query.trim().toLowerCase();
+  const visible = apps.filter((app) => app.name.toLowerCase().includes(search) || app.bundleId?.toLowerCase().includes(search));
+  const open = visible.find((app) => app.id === openId) ?? visible[0];
+  // Only apps on screen count, so a search can never hide something about to be removed.
+  const selected = visible.filter((app) => selectedIds.has(app.id));
+  const isBusy = isScanning || isCleaning;
 
-  const unselectAll = () => {
-    setSelectedAppIds(new Set());
-  };
-
-  const toggleSelectAll = () => {
-    if (isAllFilteredSelected) {
-      unselectAll();
-    } else {
-      selectAll();
-    }
-  };
-
-  const handleReveal = (path: string) => {
-    window.cputyAPI?.revealInFinder(path);
-  };
-
-  const filteredApps = useMemo(() => {
-    return apps.filter((app) => {
-      return (
-        app.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (app.bundleId && app.bundleId.toLowerCase().includes(searchQuery.toLowerCase()))
-      );
-    });
-  }, [apps, searchQuery]);
-
-  const selectedAppsList = useMemo(() => {
-    return apps.filter((app) => selectedAppIds.has(app.id));
-  }, [apps, selectedAppIds]);
-
-  const selectedTotalSize = selectedAppsList.reduce((acc, curr) => acc + curr.totalSize, 0);
-
-  const isAllFilteredSelected = filteredApps.length > 0 && filteredApps.every((app) => selectedAppIds.has(app.id));
-  const isSomeFilteredSelected = filteredApps.some((app) => selectedAppIds.has(app.id)) && !isAllFilteredSelected;
-
-  const handleConfirmUninstall = () => {
-    if (selectedAppsList.length === 0) return;
-    const uninstallData = selectedAppsList.map((app) => {
-      const paths = [app.appPath, ...app.associatedFiles.map((f) => f.path)];
-      return { app, paths };
-    });
-    onUninstall(uninstallData);
-  };
-
-  const handleSingleAppUninstall = (app: InstalledApp, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const paths = [app.appPath, ...app.associatedFiles.map((f) => f.path)];
-    onUninstall([{ app, paths }]);
-  };
+  const parts = open
+    ? [
+        { path: open.appPath, name: text.parts.app, size: open.appSize },
+        ...open.associatedFiles.map((file) => ({ path: file.path, name: text.parts[file.type], size: file.size })),
+      ].sort((a, b) => b.size - a.size)
+    : [];
 
   return (
-    <div className="p-8 max-w-5xl mx-auto space-y-6">
-      {/* Header Banner */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
-            <div className="p-2.5 rounded-2xl bg-emerald-500/10 text-emerald-500 dark:text-emerald-400 shadow-xs">
-              <Package className="w-5 h-5" />
-            </div>
-            <span>{t('uninstallerHeaderTitle')}</span>
-          </h1>
-          <p className="text-xs text-mac-subtext mt-1">
-            {t('uninstallerHeaderDesc')}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onRescan}
-            disabled={isScanning}
-            className="px-3.5 py-2.5 rounded-2xl cputy-btn-secondary text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-          >
-            <RotateCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin text-emerald-400' : ''}`} />
-            <span>{t('rescan')}</span>
-          </button>
-
-          <button
-            onClick={handleConfirmUninstall}
-            disabled={selectedAppsList.length === 0 || isScanning}
-            className="px-5 py-2.5 rounded-2xl cputy-btn-primary text-xs font-bold shadow-glow-emerald transition-all disabled:opacity-40 flex items-center gap-2 btn-solid cursor-pointer shrink-0"
-          >
-            <Trash2 className="w-4 h-4" />
-            <span>
-              {t('uninstallSelectedBtn')} {selectedAppsList.length > 0 ? `(${selectedAppsList.length} • ${formatBytes(selectedTotalSize)})` : ''}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* Filter & Selection Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-3 rounded-2xl cputy-glass border border-mac-border">
-        <div className="flex items-center gap-3">
-          {/* Master Select/Unselect All Checkbox */}
-          <button
-            onClick={toggleSelectAll}
-            className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors group cursor-pointer"
-            title={isAllFilteredSelected ? t('unselectAll') : t('selectAll')}
-          >
-            {isAllFilteredSelected ? (
-              <CheckSquare className="w-4.5 h-4.5 text-emerald-500" />
-            ) : isSomeFilteredSelected ? (
-              <MinusSquare className="w-4.5 h-4.5 text-emerald-500" />
-            ) : (
-              <Square className="w-4.5 h-4.5 text-slate-400 group-hover:text-slate-500" />
-            )}
-            <span>
-              {isAllFilteredSelected ? t('unselectAll') : t('selectAll')}
-            </span>
-          </button>
-
-          <div className="h-4 w-px bg-slate-300 dark:bg-white/10" />
-
-          {/* Quick Action Buttons */}
-          <div className="flex items-center gap-2 text-xs">
-            <button
-              onClick={selectAll}
-              className="px-3 py-1 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors text-[11px] font-semibold cursor-pointer border border-black/5 dark:border-white/5"
-            >
-              {t('selectAll')} ({filteredApps.length})
-            </button>
-            <button
-              onClick={unselectAll}
-              disabled={selectedAppIds.size === 0}
-              className="px-3 py-1 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white disabled:opacity-40 transition-colors text-[11px] font-semibold cursor-pointer border border-black/5 dark:border-white/5"
-            >
-              {t('unselectAll')}
-            </button>
-          </div>
-
-          <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-            <RichText
-              text={text.appsSelectedSummary(selectedAppIds.size, filteredApps.length)}
-              strongClassName="text-emerald-600 dark:text-emerald-400"
-            />
-          </span>
-        </div>
-
-        {/* Search Box */}
-        <div className="relative">
-          <Search className={`w-3.5 h-3.5 text-slate-400 absolute top-2.5 ${isRTL ? 'right-3' : 'left-3'}`} />
-          <input
-            type="text"
-            placeholder={t('searchAppsPlaceholder')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className={`py-1.5 rounded-xl bg-black/5 dark:bg-black/20 border border-mac-border text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 w-60 font-medium ${
-              isRTL ? 'pr-8 pl-3 text-right' : 'pl-8 pr-3 text-left'
-            }`}
+    <div className="flex min-h-full flex-col">
+      <div className="flex-1">
+        <Page>
+          <PageHeader
+            title={t('appUninstaller')}
+            description={text.description}
+            actions={
+              <Button variant="secondary" disabled={isBusy} onClick={onRescan}>
+                {isScanning ? cleaning.scanning : cleaning.scanAgain}
+              </Button>
+            }
           />
-        </div>
-      </div>
-
-      {/* App List */}
-      {filteredApps.length === 0 ? (
-        <div className="p-12 text-center rounded-3xl cputy-glass border border-mac-border space-y-3">
-          <Package className="w-12 h-12 text-emerald-500 dark:text-emerald-400 mx-auto opacity-80" />
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            {t('appsEmptyTitle')}
-          </h3>
-          <p className="text-xs text-mac-subtext">
-            {t('appsEmptyDesc')}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filteredApps.map((app) => {
-            const isSelected = selectedAppIds.has(app.id);
-            const isExpanded = expandedAppIds.has(app.id);
-            const hasLeftovers = app.associatedFiles.length > 0;
-
-            return (
-              <div 
-                key={app.id} 
-                className={`rounded-3xl cputy-card border transition-all duration-200 overflow-hidden ${
-                  isSelected ? 'border-emerald-500/40 bg-emerald-500/[0.04]' : 'border-mac-border hover:border-black/15 dark:hover:border-white/15'
-                }`}
-              >
-                <div className="p-4 flex items-center justify-between hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <button
-                      onClick={() => toggleSelect(app.id)}
-                      className="text-emerald-500 hover:text-emerald-400 focus:outline-none cursor-pointer"
-                    >
-                      {isSelected ? (
-                        <CheckSquare className="w-4.5 h-4.5" />
-                      ) : (
-                        <Square className="w-4.5 h-4.5 text-slate-400" />
-                      )}
-                    </button>
-
-                    {hasLeftovers && (
+          {apps.length === 0 ? (
+            <EmptyState title={isScanning ? text.scanning : text.none} />
+          ) : (
+            <div className="flex items-start gap-7">
+              <section aria-label={text.list} className="flex w-80 shrink-0 flex-col gap-3">
+                <SearchInput label={text.search} value={query} onChange={setQuery} />
+                {visible.length === 0 && <p className="text-[15px] text-ui-muted">{text.noMatches}</p>}
+                <ul>
+                  {visible.map((app) => (
+                    <li key={app.id} className={clsx('flex items-center gap-3 border-t border-ui-line ps-3', app === open && 'bg-ui-selected')}>
+                      <input
+                        type="checkbox"
+                        aria-label={text.select(app.name)}
+                        checked={selectedIds.has(app.id)}
+                        onChange={(event) => setSelectedIds(withIds(selectedIds, [app.id], event.target.checked))}
+                        className={clsx('size-5 shrink-0', INPUT_ACCENT, FOCUS_RING)}
+                      />
                       <button
-                        onClick={() => toggleExpand(app.id)}
-                        className="p-1 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
-                        title={t(isExpanded ? 'collapseLeftovers' : 'expandLeftovers')}
+                        type="button"
+                        aria-pressed={app === open}
+                        onClick={() => setOpenId(app.id)}
+                        className={clsx('flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 pe-3 text-start', FOCUS_RING)}
                       >
-                        {isExpanded ? (
-                          <ChevronDown className="w-4 h-4" />
-                        ) : (
-                          <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
-                        )}
+                        <span className="min-w-0 flex-1 truncate text-base font-ui-semibold"><bdi>{app.name}</bdi></span>
+                        <ByteSize bytes={app.totalSize} className="text-[15px] font-ui-semibold" />
                       </button>
-                    )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
 
+              {open && (
+                <section className="sticky top-1 flex min-w-0 flex-1 flex-col gap-5 rounded-lg border border-ui-line bg-ui-panel p-7">
+                  <div className="flex flex-wrap items-baseline justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">{app.name}</h4>
-                        {app.version && (
-                          <span className="text-[10px] px-2 py-0.2 rounded-full bg-black/5 dark:bg-white/10 text-slate-700 dark:text-slate-300 font-mono font-bold">
-                            v{app.version}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-slate-600 dark:text-mac-subtext truncate max-w-md font-mono font-medium mt-0.5">
-                        {app.publisher ? `${app.publisher} • ` : ''}{app.appPath}
+                      <h2 className="text-[28px] leading-snug font-ui-bold wrap-anywhere"><bdi>{open.name}</bdi></h2>
+                      <p className="text-sm text-ui-muted">
+                        {[open.version && text.version(`\u2066${open.version}\u2069`), open.publisher].filter(Boolean).join(' · ')}
                       </p>
                     </div>
+                    <ByteSize bytes={open.totalSize} className="text-[28px] font-ui-bold text-ui-reclaim-text" />
                   </div>
-
-                  <div className="flex items-center gap-3.5 shrink-0">
-                    <div className="text-end">
-                      <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 block">
-                        {formatBytes(app.totalSize)}
-                      </span>
-                      {hasLeftovers && (
-                        <span className="text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-400">
-                          +{formatBytes(app.totalSize - app.appSize)} {t('leftoversText')}
+                  <DiskBar
+                    totalBytes={open.totalSize}
+                    label={text.partsLabel(open.name)}
+                    segments={parts.map((part, index) => ({ id: part.path, label: part.name, bytes: part.size, tone: toneAt(index) }))}
+                  />
+                  <ul>
+                    {parts.map((part, index) => (
+                      <li key={part.path} className="flex min-h-14 items-center gap-3 border-t border-ui-line py-1.5">
+                        <span aria-hidden="true" className={clsx('size-3.5 shrink-0 rounded-xs', DISK_TONES[toneAt(index)])} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-base font-ui-semibold">{part.name}</span>
+                          <span className="block text-[13px] text-ui-muted wrap-anywhere"><bdi dir="ltr">{formatPath(part.path)}</bdi></span>
                         </span>
-                      )}
+                        <RevealButton path={part.path} />
+                        <ByteSize bytes={part.size} className="min-w-18 text-end text-[15px] font-ui-semibold" />
+                      </li>
+                    ))}
+                  </ul>
+                  {selected.length === 0 && (
+                    <div className="flex justify-end">
+                      <Button size="lg" disabled={isBusy} onClick={() => onUninstall([withPaths(open)])}>
+                        {isCleaning ? cleaning.cleaning : text.remove}
+                      </Button>
                     </div>
-
-                    <button
-                      onClick={(e) => handleSingleAppUninstall(app, e)}
-                      title={`${t('uninstallSingleApp')}: ${app.name}`}
-                      className="p-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 hover:text-emerald-600 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-
-                    <button
-                      onClick={() => handleReveal(app.appPath)}
-                      title={t('revealInFinder')}
-                      className="p-2 rounded-xl bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Leftovers Accordion */}
-                {hasLeftovers && isExpanded && (
-                  <div className="bg-black/5 dark:bg-black/30 border-t border-mac-border/60 p-4 space-y-2">
-                    <div className="text-[11px] font-bold text-slate-800 dark:text-slate-300 flex items-center gap-1.5">
-                      <Folder className="w-3.5 h-3.5 text-emerald-500" />
-                      {t('associatedLeftovers')}
-                    </div>
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs text-slate-800 dark:text-slate-300 pl-4 rtl:pl-0 rtl:pr-4 font-mono">
-                        <span className="truncate max-w-md font-semibold">📦 {t('appBundleLabel')} ({app.appPath})</span>
-                        <span className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">{formatBytes(app.appSize)}</span>
-                      </div>
-                      {app.associatedFiles.map((file) => (
-                        <div key={file.path} className="flex items-center justify-between text-xs text-slate-800 dark:text-slate-300 pl-4 font-mono">
-                          <span className="truncate max-w-md font-semibold">📁 [{file.type.toUpperCase()}] {file.path}</span>
-                          <span className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">{formatBytes(file.size)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                  )}
+                </section>
+              )}
+            </div>
+          )}
+        </Page>
+      </div>
+      {selected.length > 0 && (
+        <ActionBar
+          summary={
+            <>
+              {text.selected(selected.length)}{' '}
+              <ByteSize bytes={selected.reduce((sum, app) => sum + app.totalSize, 0)} className="text-ui-reclaim-text" />
+            </>
+          }
+        >
+          <Button variant="link" onClick={() => setSelectedIds(new Set())}>{text.clear}</Button>
+          <Button size="lg" disabled={isBusy} onClick={() => onUninstall(selected.map(withPaths))}>
+            {isCleaning ? cleaning.cleaning : selected.length === 1 ? text.remove : text.removeSelected(selected.length)}
+          </Button>
+        </ActionBar>
       )}
     </div>
   );

@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useRef } from 'react';
-import { HEADING_COLOR } from './styles';
 
 interface DialogProps {
   open: boolean;
@@ -43,7 +42,7 @@ export const Dialog: React.FC<DialogProps> = ({ open, title, onClose, children, 
       className="m-auto w-full max-w-115 p-0 rounded-[10px] border border-ui-line bg-ui-panel text-ui-ink font-ui-regular backdrop:bg-ui-backdrop"
     >
       <div className="flex flex-col gap-4 p-7">
-        <h2 id={titleId} ref={titleRef} tabIndex={-1} className={`outline-none text-[22px] leading-snug font-ui-bold ${HEADING_COLOR}`}>
+        <h2 id={titleId} ref={titleRef} tabIndex={-1} className="outline-none text-[22px] leading-snug font-ui-bold">
           {title}
         </h2>
         {children}

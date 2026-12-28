@@ -3,7 +3,7 @@ import { CleanScreen, type CleanScreenContext } from '../components/CleanScreen'
 import { RevealButton } from '../components/RevealButton';
 import { useLanguage } from '../context/LanguageContext';
 import type { ScanResult } from '../types';
-import { Button, CheckRow, EmptyState, FOCUS_RING, HEADING_COLOR, SegmentedControl } from '../ui';
+import { Button, CheckRow, EmptyState, SearchInput, SegmentedControl } from '../ui';
 import { formatPath, formatRelativeTime } from '../utils/formatters';
 import { withIds } from '../utils/selection';
 
@@ -54,17 +54,10 @@ export const LargeFilesView: React.FC<LargeFilesViewProps> = ({ largeFiles, clou
     >
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className={`text-[17px] font-ui-bold ${HEADING_COLOR}`}>{text.largeFiles}</h2>
+          <h2 className="text-[17px] font-ui-bold">{text.largeFiles}</h2>
           {files.length > 0 && (
             <div className="flex flex-wrap items-center gap-3">
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                aria-label={t('searchFilesPlaceholder')}
-                placeholder={t('searchFilesPlaceholder')}
-                className={`h-11 w-56 rounded-md border border-ui-muted bg-ui-panel px-3.5 text-[15px] placeholder:text-ui-muted! ${FOCUS_RING}`}
-              />
+              <SearchInput label={t('searchFilesPlaceholder')} value={query} onChange={setQuery} className="w-56" />
               <SegmentedControl label={text.minimumSize} options={SIZES} value={minimum} onChange={setMinimum} />
             </div>
           )}
@@ -97,7 +90,7 @@ export const LargeFilesView: React.FC<LargeFilesViewProps> = ({ largeFiles, clou
       </section>
       {cloudItems.length > 0 && (
         <section>
-          <h2 className={`mb-2 text-[17px] font-ui-bold ${HEADING_COLOR}`}>{text.cloudCopies}</h2>
+          <h2 className="mb-2 text-[17px] font-ui-bold">{text.cloudCopies}</h2>
           <ul>
             {cloudItems.map((item) => (
               <li key={item.id}>

@@ -1,3 +1,4 @@
+import { isWin } from './platform';
 import type { StorageCategoryId, StorageMeasurement } from '../types';
 
 /** The storage map's own text. Both languages must define every key (the type enforces it). */
@@ -10,22 +11,23 @@ interface StorageMapText {
   scanning: string;
   emptyTitle: string;
   emptyBody: string;
-  used: string;
   free: string;
-  ofTotal: string;
   lastScan: (when: string, seconds: number) => string;
-  ofUsed: string;
-  showItems: string;
-  hideItems: string;
   openFolder: string;
-  reveal: string;
+  homeFolder: string;
   back: string;
   loadingFolder: string;
   folderUnreadable: (count: number) => string;
   emptyFolder: string;
+  /** Everything too small for a square of its own. */
   otherSmall: string;
+  asSquares: string;
+  asList: string;
+  layout: string;
+  sizeHint: string;
+  viewOnly: string;
+  usedOf: (used: string, total: string) => string;
   unmeasuredGrant: string;
-  select: (name: string) => string;
   selectedSummary: (count: number, size: string) => string;
   clearSelection: string;
   moveToTrash: string;
@@ -50,22 +52,22 @@ export const storageMapEn: StorageMapText = {
   scanning: 'Analyzing…',
   emptyTitle: 'See what fills your disk',
   emptyBody: 'CPUTY adds up every folder it can read. It only reads: nothing is moved or deleted. It takes about a minute.',
-  used: 'Used',
   free: 'Free',
-  ofTotal: 'of',
   lastScan: (when, seconds) => `Analyzed ${when}, in ${seconds} s`,
-  ofUsed: 'of used space',
-  showItems: 'Show largest items',
-  hideItems: 'Hide items',
   openFolder: 'Open folder',
-  reveal: 'Reveal',
+  homeFolder: 'Home folder',
   back: 'Back',
   loadingFolder: 'Measuring folder…',
   folderUnreadable: (count) => `${count} folder${count === 1 ? '' : 's'} could not be read, so this total is lower than the real one.`,
   emptyFolder: 'Nothing to show in this folder.',
-  otherSmall: 'Other',
+  otherSmall: 'Everything else',
+  asSquares: 'Squares',
+  asList: 'List',
+  layout: 'Show items as',
+  sizeHint: `Each square is as big as the space it takes. ${isWin ? 'Ctrl' : '⌘'}-click selects several.`,
+  viewOnly: 'view only',
+  usedOf: (used, total) => `${used} of ${total} used`,
   unmeasuredGrant: 'Grant Full Disk Access',
-  select: (name) => `Select ${name}`,
   selectedSummary: (count, size) => `${count} item${count === 1 ? '' : 's'} selected · ${size}`,
   clearSelection: 'Clear',
   moveToTrash: 'Move to Trash',
@@ -113,31 +115,31 @@ export const storageMapAr: StorageMapText = {
   scanning: 'جاري التحليل…',
   emptyTitle: 'اعرف إيه اللي مالي القرص',
   emptyBody: 'CPUTY بيجمع حجم كل فولدر يقدر يقراه. بيقرأ بس: مفيش حاجة بتتنقل أو تتمسح. بياخد حوالي دقيقة.',
-  used: 'مستخدم',
   free: 'فاضي',
-  ofTotal: 'من',
   lastScan: (when, seconds) => `آخر تحليل ${when}، في ${seconds} ثانية`,
-  ofUsed: 'من المساحة المستخدمة',
-  showItems: 'اعرض أكبر العناصر',
-  hideItems: 'اخفي العناصر',
   openFolder: 'افتح الفولدر',
-  reveal: 'اعرضه',
+  homeFolder: 'فولدر الـ home',
   back: 'رجوع',
   loadingFolder: 'جاري قياس الفولدر…',
   folderUnreadable: (count) => `فيه ${count} فولدر ما اتقريش، فالإجمالي ده أقل من الحقيقي.`,
   emptyFolder: 'مفيش حاجة تتعرض في الفولدر ده.',
-  otherSmall: 'أخرى',
+  otherSmall: 'الباقي',
+  asSquares: 'مربعات',
+  asList: 'قائمة',
+  layout: 'طريقة العرض',
+  sizeHint: `كل مربع حجمه على قد مساحته. ${isWin ? 'Ctrl' : '⌘'} مع الضغط بيختار أكتر من واحد.`,
+  viewOnly: 'للعرض فقط',
+  usedOf: (used, total) => `مستخدم ${used} من ${total}`,
   unmeasuredGrant: 'فعّل الوصول الكامل للقرص',
-  select: (name) => `اختار ${name}`,
   selectedSummary: (count, size) => `${count} عنصر متحدد · ${size}`,
   clearSelection: 'إلغاء التحديد',
-  moveToTrash: 'انقل لسلة المهملات',
+  moveToTrash: 'انقل للسلة',
   movingToTrash: 'جاري النقل…',
   cancel: 'إلغاء',
-  confirmTitle: 'تنقل العناصر دي لسلة المهملات؟',
-  confirmBody: 'تقدر ترجّعها من سلة المهملات. المساحة بتفضى لما تفضّي السلة.',
+  confirmTitle: 'تنقل العناصر دي للسلة؟',
+  confirmBody: 'تقدر ترجّعها من السلة. المساحة بتفضى لما تفضّي السلة.',
   andMore: (count) => `و${count} كمان`,
-  trashedNotice: (count, size) => `اتنقل ${count} عنصر (${size}) لسلة المهملات. فضّي السلة عشان المساحة تفضى.`,
+  trashedNotice: (count, size) => `اتنقل ${count} عنصر (${size}) للسلة. فضّي السلة عشان المساحة تفضى.`,
   trashErrors: (count) => `${count} عنصر ما اتنقلش.`,
   dismiss: 'إخفاء',
   measurement: {

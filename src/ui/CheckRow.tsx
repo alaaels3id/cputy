@@ -45,7 +45,7 @@ export const CheckRow: React.FC<CheckRowProps> = ({ name, note, hint, bytes, che
           checked={checked}
           disabled={!onChange}
           onChange={(event) => onChange?.(event.target.checked)}
-          className={clsx('size-5 shrink-0 disabled:cursor-default!', INPUT_ACCENT, FOCUS_RING)}
+          className={clsx('size-5 shrink-0 disabled:cursor-default', INPUT_ACCENT, FOCUS_RING)}
         />
         <span className="flex-1 min-w-0" title={hint}>
           <span className={clsx('block wrap-anywhere', nested ? 'text-[15px]' : 'text-base font-ui-semibold')}>

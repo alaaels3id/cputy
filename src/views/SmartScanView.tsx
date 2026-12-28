@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import type { ScanResult, StorageMap } from '../types';
-import { Button, ByteSize, DiskBar, FOCUS_RING, HEADING_COLOR } from '../ui';
+import { Button, ByteSize, DiskBar, FOCUS_RING } from '../ui';
 import { diskSegments, type DiskUsage } from '../utils/diskSegments';
 import { formatBytes, formatRelativeTime } from '../utils/formatters';
 import { defaultItems, totalSize } from '../utils/selection';
@@ -76,13 +76,13 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
       <section className="flex flex-wrap items-end justify-between gap-5">
         <div className="flex flex-wrap items-end gap-4.5">
           {hasSpace && (
-            <div dir="ltr" className="text-[96px] leading-[.86] font-ui-bold! tracking-[-0.04em]! text-ui-reclaim">
+            <div dir="ltr" className="text-[96px] leading-[.86] font-ui-bold tracking-[-0.04em] text-ui-reclaim">
               {number}
               <span className="ms-2 text-[34px]">{unit}</span>
             </div>
           )}
           <div>
-            <h1 className={`text-2xl leading-snug font-ui-bold ${HEADING_COLOR}`}>{title}</h1>
+            <h1 className="text-2xl leading-snug font-ui-bold">{title}</h1>
             <p className="text-[15px] text-ui-muted">{hint}</p>
           </div>
         </div>
@@ -101,7 +101,7 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
       {disk.totalBytes > 0 && (
         <section className="flex flex-col gap-2.5">
           <div className="flex flex-wrap justify-between gap-3 text-[15px]">
-            <h2 className={`font-ui-semibold ${HEADING_COLOR}`}><bdi>{diskName}</bdi></h2>
+            <h2 className="font-ui-semibold"><bdi>{diskName}</bdi></h2>
             <span className="text-ui-muted">
               {text.usedOf} <ByteSize bytes={disk.usedBytes} /> {text.of} <ByteSize bytes={disk.totalBytes} />
             </span>
@@ -123,7 +123,7 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
 
       {hasSpace && (
         <section>
-          <h2 className={`mb-2.5 text-lg font-ui-bold ${HEADING_COLOR}`}>{text.whereFrom}</h2>
+          <h2 className="mb-2.5 text-lg font-ui-bold">{text.whereFrom}</h2>
           <ul>
             {sources.filter((source) => source.bytes > 0).map((source) => (
               <li key={source.id} className="border-t border-ui-line">

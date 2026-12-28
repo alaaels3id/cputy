@@ -8,11 +8,10 @@ export type SpeedTestPhase = 'idle' | 'ping' | 'download' | 'upload' | 'complete
 
 export interface SpeedTestNetworkInfo {
   ip?: string;
-  city?: string;
+  /** Two-letter code, such as EG. */
   country?: string;
-  asn?: string | number;
+  /** Code of the Cloudflare data center, such as MRS. */
   colo?: string;
-  isp?: string;
 }
 
 export interface SpeedTestResult {
@@ -20,7 +19,6 @@ export interface SpeedTestResult {
   uploadMbps: number;
   pingMs: number;
   jitterMs: number;
-  packetLossPercent: number;
   peakDownloadMbps: number;
   peakUploadMbps: number;
   networkInfo?: SpeedTestNetworkInfo;

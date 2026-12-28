@@ -1,4 +1,4 @@
-import type { CleanableItem, DuplicateGroup, InstalledApp, ScanResult, SystemStats } from './types';
+import type { CleanableItem, DuplicateGroup, InstalledApp, ScanResult, StorageCategory, StorageCategoryId, StorageEntry, StorageMap, SystemStats } from './types';
 
 // Sample data for opening the interface in a browser, where Electron's API does not exist.
 
@@ -10,7 +10,7 @@ export const createMockStats = (): SystemStats => {
   return {
     cpu: { 
       usagePercent: 18.4, 
-      model: isWin ? 'Intel Core i7 / AMD Ryzen' : 'Apple M3 Pro (12 Cores)', 
+      model: isWin ? 'Intel Core i7 / AMD Ryzen' : 'Apple M3 Pro', 
       cores: 12, 
       loadAverage: [1.8, 2.1, 1.9] 
     },
@@ -18,6 +18,9 @@ export const createMockStats = (): SystemStats => {
       totalBytes: 32 * 1024 * 1024 * 1024,
       usedBytes: 16.5 * 1024 * 1024 * 1024,
       freeBytes: 15.5 * 1024 * 1024 * 1024,
+      activeBytes: 9.9 * GB,
+      wiredBytes: 4.1 * GB,
+      compressedBytes: 2.5 * GB,
       usagePercent: 51.5,
     },
     storage: {
@@ -115,5 +118,35 @@ export function createMockScan() {
       item('large_files', 'large_3', `${home}/Documents/backup-old.zip`, 0.3, { selected: false, lastModified: Date.now() - 150 * DAY }),
     ]),
     duplicates,
+  };
+}
+
+export function createMockStorageMap(): StorageMap {
+  const home = '/Users/me';
+  const entries = (folder: string, items: Array<[string, number]>, trashable = true) =>
+    items.map(([name, size]) => ({ name, path: `${folder}/${name}`, size: size * GB, isDirectory: true, trashable }));
+  const category = (id: StorageCategoryId, size: number, topItems: StorageEntry[] = []): StorageCategory => ({
+    id,
+    size: size * GB,
+    measurement: topItems.length > 0 ? 'walked' : 'volume',
+    paths: [],
+    topItems,
+  });
+  return {
+    totalBytes: 512 * GB,
+    usedBytes: 312 * GB,
+    freeBytes: 200 * GB,
+    categories: [
+      category('developer', 71, entries(`${home}/Library/Developer`, [['iOS DeviceSupport', 24], ['CoreSimulator', 18], ['node_modules', 12], ['DerivedData', 9.8], ['Gradle', 4.6]])),
+      category('applications', 64, entries('/Applications', [['Xcode.app', 22], ['Photoshop.app', 11], ['Final Cut Pro.app', 9], ['Docker.app', 8], ['Figma.app', 5]], false)),
+      category('personal', 58, entries(home, [['Movies', 21], ['Downloads', 15], ['Documents', 12], ['Projects', 7], ['Desktop', 3]])),
+      category('macos', 48),
+      category('app_data', 38, entries(`${home}/Library/Application Support`, [['MobileSync', 17], ['WhatsApp', 9], ['Mail', 7]])),
+      category('caches', 16, entries(`${home}/Library/Caches`, [['Google', 6], ['Spotify', 5], ['Homebrew', 2]])),
+      category('unmeasured', 17),
+    ],
+    fullDiskAccess: 'denied',
+    scannedAt: Date.now() - DAY,
+    durationMs: 48000,
   };
 }
