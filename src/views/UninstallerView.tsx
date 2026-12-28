@@ -15,6 +15,7 @@ import {
 import { InstalledApp } from '../types';
 import { formatBytes } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
+import { RichText } from '../components/RichText';
 
 interface UninstallerViewProps {
   apps: InstalledApp[];
@@ -29,7 +30,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({
   onUninstall,
   onRescan,
 }) => {
-  const { t, isRTL } = useLanguage();
+  const { t, text, isRTL } = useLanguage();
   const [selectedAppIds, setSelectedAppIds] = useState<Set<string>>(new Set());
   const [expandedAppIds, setExpandedAppIds] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState('');
@@ -187,11 +188,10 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({
           </div>
 
           <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-            {isRTL ? (
-              <>• تم تحديد <strong className="text-emerald-600 dark:text-emerald-400">{selectedAppIds.size}</strong> من {filteredApps.length}</>
-            ) : (
-              <>• <strong className="text-emerald-600 dark:text-emerald-400">{selectedAppIds.size}</strong> of {filteredApps.length} {t('selectedCountText')}</>
-            )}
+            <RichText
+              text={text.appsSelectedSummary(selectedAppIds.size, filteredApps.length)}
+              strongClassName="text-emerald-600 dark:text-emerald-400"
+            />
           </span>
         </div>
 
@@ -215,10 +215,10 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({
         <div className="p-12 text-center rounded-3xl cputy-glass border border-mac-border space-y-3">
           <Package className="w-12 h-12 text-emerald-500 dark:text-emerald-400 mx-auto opacity-80" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-            {isRTL ? 'لم يتم العثور على تطبيقات' : 'No Applications Found'}
+            {t('appsEmptyTitle')}
           </h3>
           <p className="text-xs text-mac-subtext">
-            {isRTL ? 'لا توجد تطبيقات تطابق نص البحث الحالي.' : 'No applications match your search query.'}
+            {t('appsEmptyDesc')}
           </p>
         </div>
       ) : (
@@ -252,7 +252,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({
                       <button
                         onClick={() => toggleExpand(app.id)}
                         className="p-1 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
-                        title={isExpanded ? (isRTL ? 'طي المتبقيات' : 'Collapse leftovers') : (isRTL ? 'عرض المتبقيات' : 'Expand leftovers')}
+                        title={t(isExpanded ? 'collapseLeftovers' : 'expandLeftovers')}
                       >
                         {isExpanded ? (
                           <ChevronDown className="w-4 h-4" />

@@ -12,6 +12,7 @@ import {
 import { DuplicateGroup } from '../types';
 import { formatBytes, formatTimeAgo } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
+import { RichText } from '../components/RichText';
 
 interface DuplicateFinderViewProps {
   duplicateGroups: DuplicateGroup[];
@@ -48,7 +49,7 @@ export const DuplicateFinderView: React.FC<DuplicateFinderViewProps> = ({
   onScan,
   onCleanFiles,
 }) => {
-  const { t, isRTL } = useLanguage();
+  const { t, text } = useLanguage();
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(() => defaultSelection(duplicateGroups));
 
   // New results (a new folder scan, or files removed by a clean) replace the old selection,
@@ -122,7 +123,7 @@ export const DuplicateFinderView: React.FC<DuplicateFinderViewProps> = ({
             className="px-4 py-2.5 rounded-2xl cputy-btn-secondary text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer"
           >
             <FolderOpen className="w-3.5 h-3.5 text-emerald-500" />
-            <span>{currentFolder ? (isRTL ? 'تغيير المجلد' : 'Change Folder') : t('chooseFolderToScan')}</span>
+            <span>{currentFolder ? t('changeFolder') : t('chooseFolderToScan')}</span>
           </button>
 
           <button
@@ -142,11 +143,7 @@ export const DuplicateFinderView: React.FC<DuplicateFinderViewProps> = ({
           <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-200">
             <Layers className="w-4 h-4 text-emerald-500" />
             <span className="font-medium">
-              {isRTL ? (
-                <>تم العثور على <strong>{duplicateGroups.length} مجموعات مكررة</strong> ({formatBytes(totalWastedSize)} مهدورة)</>
-              ) : (
-                <>Found <strong>{duplicateGroups.length} duplicate groups</strong> ({formatBytes(totalWastedSize)} wasted)</>
-              )}
+              <RichText text={text.duplicatesSummary(duplicateGroups.length, formatBytes(totalWastedSize))} />
             </span>
           </div>
 
@@ -172,8 +169,8 @@ export const DuplicateFinderView: React.FC<DuplicateFinderViewProps> = ({
       {duplicateGroups.length === 0 ? (
         <div className="p-12 text-center rounded-3xl cputy-glass border border-mac-border space-y-3">
           <Copy className="w-12 h-12 text-emerald-500 dark:text-emerald-400 mx-auto opacity-80" />
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">No Duplicate Files Detected</h3>
-          <p className="text-xs text-mac-subtext">No duplicate clones or matching checksum files found in selected folders.</p>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('duplicatesEmptyTitle')}</h3>
+          <p className="text-xs text-mac-subtext">{t('duplicatesEmptyDesc')}</p>
         </div>
       ) : (
         <div className="space-y-4">

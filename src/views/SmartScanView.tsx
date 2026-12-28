@@ -42,7 +42,7 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
   browserResult,
   photosResult,
 }) => {
-  const { t, isRTL } = useLanguage();
+  const { t, text } = useLanguage();
 
   const systemSize = systemResult?.totalSize || 0;
   const devSize = devResult?.totalSize || 0;
@@ -79,7 +79,7 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
             ? t('scanningSystem') 
             : hasScanned 
               ? (totalCleanable > 0 
-                  ? (isRTL ? `${formatBytes(totalCleanable)} جاهزة للتنظيف` : `${formatBytes(totalCleanable)} Found`) 
+                  ? text.junkFound(formatBytes(totalCleanable)) 
                   : t('smartScanReady'))
               : t('startSmartScan')
           }
@@ -307,7 +307,7 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
                 {formatBytes(cleanupTotalSize)}
               </span>
               <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 font-mono">
-                {cleanupItemCount} {isRTL ? 'عنصر' : 'items'}
+                {cleanupItemCount} {t('itemsUnit')}
               </span>
             </div>
           </div>
@@ -317,10 +317,7 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
               {t('summaryCleanup')}
             </h3>
             <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1 line-clamp-2 leading-relaxed">
-              {isRTL 
-                ? 'مخلفات النظام وكاش التطبيقات وسجلات التشخيص ومخرجات بناء المطورين'
-                : 'System caches, logs, trash snapshots, and developer build artifacts'
-              }
+              {t('smartCleanupDesc')}
             </p>
           </div>
 
@@ -344,7 +341,7 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
                 {formatBytes(protectionTotalSize)}
               </span>
               <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 font-mono">
-                {protectionItemCount} {isRTL ? 'عنصر' : 'items'}
+                {protectionItemCount} {t('itemsUnit')}
               </span>
             </div>
           </div>
@@ -354,10 +351,7 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
               {t('summaryProtection')}
             </h3>
             <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1 line-clamp-2 leading-relaxed">
-              {isRTL 
-                ? 'بيانات التصفح وملفات تعريف الارتباط المؤقتة وسجلات التتبع والتحميل'
-                : 'Browser caches, tracking cookies, and local browsing privacy remnants'
-              }
+              {t('smartProtectionDesc')}
             </p>
           </div>
 
@@ -381,7 +375,7 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
                 {formatBytes(speedTotalSize)}
               </span>
               <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 font-mono">
-                {speedItemCount} {isRTL ? 'عنصر' : 'items'}
+                {speedItemCount} {t('itemsUnit')}
               </span>
             </div>
           </div>
@@ -391,10 +385,7 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
               {t('summarySpeed')}
             </h3>
             <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1 line-clamp-2 leading-relaxed">
-              {isRTL 
-                ? 'كاش الصور المصغرة، مخلفات Spotify، والملفات المكررة الضخمة'
-                : 'Photo library renders, Spotify buffers, and large media duplicates'
-              }
+              {t('smartFilesDesc')}
             </p>
           </div>
 

@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, FolderOpen, HardDrive, Loader2, PieChart, ShieldAlert, Trash2, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import type { Translations } from '../i18n';
 import { formatBytes } from '../utils/formatters';
 import type { StorageCategory, StorageCategoryId, StorageEntry, StorageFolder, StorageMap } from '../types';
-import { STORAGE_MAP_TEXT } from './storageMap/text';
 import { applyTrashed, type TrashedItem } from '../../electron/storage/applyTrashed';
 
 type FolderView = { path: string; folder: StorageFolder | null };
@@ -81,8 +81,7 @@ function displayName(entry: StorageEntry, home: string | null): string {
 }
 
 export const StorageMapView: React.FC = () => {
-  const { language, isRTL } = useLanguage();
-  const text = STORAGE_MAP_TEXT[language];
+  const { text: { storageMap: text }, language, isRTL } = useLanguage();
 
   const [map, setMap] = useState<StorageMap | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -484,7 +483,7 @@ interface ItemListProps {
   items: StorageEntry[];
   total: number;
   home: string | null;
-  text: (typeof STORAGE_MAP_TEXT)['en'];
+  text: Translations['storageMap'];
   Forward: React.ComponentType<{ className?: string }>;
   onOpen: (path: string) => void;
   onReveal: (path: string) => void;

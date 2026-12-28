@@ -28,7 +28,7 @@ export const SystemJunkView: React.FC<SystemJunkViewProps> = ({
   onClean,
   onRescan,
 }) => {
-  const { t, isRTL } = useLanguage();
+  const { t } = useLanguage();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => initialSelection(scanResult?.items));
 
@@ -130,11 +130,7 @@ export const SystemJunkView: React.FC<SystemJunkViewProps> = ({
           <ShieldCheck className="w-12 h-12 text-emerald-500 dark:text-emerald-400 mx-auto opacity-80" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('noJunkFound')}</h3>
           <p className="text-xs text-mac-subtext">
-            {isRTL 
-              ? 'ملفات كاش وسجلات النظام لديك نظيفة تماماً.' 
-              : (typeof window !== 'undefined' && (window as any).cputyAPI?.platform === 'win32'
-                  ? 'Your Windows system caches and logs are completely clean.'
-                  : 'Your system caches and logs are completely clean.')}
+            {t('systemEmptyDesc')}
           </p>
         </div>
       ) : (

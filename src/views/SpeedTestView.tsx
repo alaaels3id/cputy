@@ -53,7 +53,7 @@ const generateAreaPath = (points: { x: number; y: number }[], baselineY: number)
 };
 
 export const SpeedTestView: React.FC = () => {
-  const { t, isRTL } = useLanguage();
+  const { t } = useLanguage();
 
   // Test state
   const [phase, setPhase] = useState<SpeedTestPhase>('idle');
@@ -559,7 +559,7 @@ export const SpeedTestView: React.FC = () => {
         {phase !== 'idle' && wavePoints.length > 2 && (
           <div className="w-full max-w-md mt-4 p-3 rounded-2xl bg-mac-card/60 border border-mac-border shadow-xs">
             <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
-              <span>Telemetry Live Throughput</span>
+              <span>{t('speedLiveThroughput')}</span>
               <span className="font-mono text-emerald-600 dark:text-[#92E6E0]">{currentSpeed.toFixed(1)} Mbps</span>
             </div>
             <div className="h-10 w-full flex items-end gap-1 overflow-hidden pt-1">
@@ -708,7 +708,7 @@ export const SpeedTestView: React.FC = () => {
 
               <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400 pt-1">
                 <span>{t('jitterLabel')}: <strong className="font-mono text-slate-800 dark:text-slate-200">{finalResult.jitterMs} ms</strong></span>
-                <span>Stability: <strong className="text-emerald-500 font-bold">99.8%</strong></span>
+                <span>{t('speedStability')}: <strong className="text-emerald-500 font-bold">99.8%</strong></span>
               </div>
             </div>
           </div>
@@ -913,13 +913,11 @@ export const SpeedTestView: React.FC = () => {
                         <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                           <span>{t('speedTrendChartTitle')}</span>
                           <span className="text-[10.5px] px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10 font-mono font-bold text-slate-600 dark:text-slate-300">
-                            {totalChecks} {isRTL ? 'فحوصات' : 'tests'}
+                            {totalChecks} {t('speedTestsUnit')}
                           </span>
                         </h4>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                          {isRTL 
-                            ? 'تتبع تطور واستقرار سرعات التحميل والرفع وزمن الاستجابة عبر أوقات الفحص' 
-                            : 'Track connection performance progression and stability across test sessions'}
+                          {t('speedTrendDesc')}
                         </p>
                       </div>
                     </div>
@@ -1368,7 +1366,7 @@ export const SpeedTestView: React.FC = () => {
                       className="text-[11px] font-bold text-slate-600 dark:text-slate-400 hover:text-rose-500 transition-colors flex items-center gap-1 cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />
-                      <span>Clear</span>
+                      <span>{t('clearHistory')}</span>
                     </button>
                   </div>
 
@@ -1376,11 +1374,11 @@ export const SpeedTestView: React.FC = () => {
                     <table className="w-full text-xs text-left rtl:text-right">
                       <thead>
                         <tr className="border-b border-mac-border/50 text-[10.5px] uppercase tracking-wider text-slate-600 dark:text-slate-400 font-black">
-                          <th className="py-2 px-3">Time</th>
+                          <th className="py-2 px-3">{t('timeColumn')}</th>
                           <th className="py-2 px-3">{t('downloadSpeedLabel')}</th>
                           <th className="py-2 px-3">{t('uploadSpeedLabel')}</th>
                           <th className="py-2 px-3">{t('pingLatencyLabel')}</th>
-                          <th className="py-2 px-3">Rating</th>
+                          <th className="py-2 px-3">{t('ratingColumn')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-mac-border/30">

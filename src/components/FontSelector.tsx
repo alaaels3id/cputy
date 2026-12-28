@@ -67,7 +67,7 @@ export const FontSelector: React.FC = () => {
 
               {availableFonts.map((font) => {
                 const isSelected = font.id === currentFont;
-                const desc = t(font.descriptionKey as any) || '';
+                const desc = t(font.descriptionKey);
 
                 return (
                   <button

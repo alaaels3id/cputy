@@ -181,7 +181,7 @@ export const CloudAndLargeFilesView: React.FC<CloudAndLargeFilesViewProps> = ({
         <div className="p-12 text-center rounded-3xl cputy-glass border border-mac-border space-y-3">
           <FolderArchive className="w-12 h-12 text-emerald-500 dark:text-emerald-400 mx-auto opacity-80" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('noJunkFound')}</h3>
-          <p className="text-xs text-mac-subtext">No files match the active size and name filter.</p>
+          <p className="text-xs text-mac-subtext">{t('largeFilesEmptyDesc')}</p>
         </div>
       ) : (
         <div className="space-y-3">

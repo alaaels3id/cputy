@@ -184,7 +184,7 @@ export const SoftwareUpdateCard: React.FC = () => {
                 type="button"
                 onClick={openGitHubReleases}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-300 transition-all cursor-pointer"
-                title="Download DMG directly from GitHub"
+                title={t('downloadFromGithub')}
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>{t('viewOnGithubBtn')}</span>

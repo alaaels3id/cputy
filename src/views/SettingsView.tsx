@@ -21,6 +21,7 @@ import { FontSelector } from '../components/FontSelector';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { SoftwareUpdateCard } from '../components/SoftwareUpdateCard';
 import { useLanguage } from '../context/LanguageContext';
+import { RichText } from '../components/RichText';
 import { NotificationSettings } from '../types';
 
 // ─── Reusable Accessible Toggle Switch ─────────────────────────────────────────
@@ -207,7 +208,7 @@ const defaultNotifSettings: NotificationSettings = {
 // ─── Main Settings View ────────────────────────────────────────────────────────
 export const SettingsView: React.FC = () => {
   const { theme, setTheme, resolvedTheme } = useTheme();
-  const { t, isRTL } = useLanguage();
+  const { t, text, isRTL } = useLanguage();
 
   // Notification settings state
   const [notifSettings, setNotifSettings] = useState<NotificationSettings>(defaultNotifSettings);
@@ -259,21 +260,21 @@ export const SettingsView: React.FC = () => {
     {
       id: 'dark',
       label: t('darkMode'),
-      sublabel: isRTL ? 'الوضع المظلم المريح للعين' : 'Always dark theme',
+      sublabel: t('darkModeDesc'),
       icon: Moon,
       preview: <DarkPreview />,
     },
     {
       id: 'light',
       label: t('lightMode'),
-      sublabel: isRTL ? 'مظهر نهاري ساطع ومشرق' : 'Always light theme',
+      sublabel: t('lightModeDesc'),
       icon: Sun,
       preview: <LightPreview />,
     },
     {
       id: 'system',
       label: t('systemMode'),
-      sublabel: isRTL ? 'مطابقة نمط نظام التشغيل' : 'Follows macOS theme',
+      sublabel: t('systemModeDesc'),
       icon: Monitor,
       preview: <SystemPreview />,
     },
@@ -329,12 +330,14 @@ export const SettingsView: React.FC = () => {
           <div className="flex items-center gap-2 pt-1">
             <Sparkles className="w-3.5 h-3.5 text-[#805D93] dark:text-[#F49FBC]" />
             <span className="text-[11px] text-slate-500 dark:text-mac-subtext">
-              {isRTL ? 'النمط النشط حالياً: ' : 'Currently using '}
-              <span className="font-bold text-slate-800 dark:text-slate-200 capitalize">
-                {theme === 'system' 
-                  ? `${t('systemMode')} (${resolvedTheme === 'dark' ? t('darkMode') : t('lightMode')})` 
-                  : theme === 'dark' ? t('darkMode') : t('lightMode')}
-              </span>
+              <RichText
+                text={text.currentTheme(
+                  theme === 'system'
+                    ? `${t('systemMode')} (${resolvedTheme === 'dark' ? t('darkMode') : t('lightMode')})`
+                    : theme === 'dark' ? t('darkMode') : t('lightMode')
+                )}
+                strongClassName="font-bold text-slate-800 dark:text-slate-200 capitalize"
+              />
             </span>
           </div>
 
@@ -421,7 +424,7 @@ export const SettingsView: React.FC = () => {
           {/* Individual Event Triggers & Thresholds */}
           <div className={`space-y-3 pt-2 transition-opacity ${notifSettings.enabled ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}>
             <h4 className="text-[11px] font-black text-slate-700 dark:text-mac-subtext uppercase tracking-wider">
-              {isRTL ? 'إشارات الأحداث والتنبيهات المخصصة' : 'Event Triggers & Automated Alerts'}
+              {t('eventTriggersTitle')}
             </h4>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">

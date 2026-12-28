@@ -26,7 +26,7 @@ export const BrowserCleanerView: React.FC<BrowserCleanerViewProps> = ({
   onClean,
   onRescan,
 }) => {
-  const { t, isRTL } = useLanguage();
+  const { t } = useLanguage();
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => initialSelection(scanResult?.items));
 
   // A view opened before its scan finished must pick up the defaults once results arrive.
@@ -117,7 +117,7 @@ export const BrowserCleanerView: React.FC<BrowserCleanerViewProps> = ({
         <div className="p-12 text-center rounded-3xl cputy-glass border border-mac-border space-y-3">
           <ShieldCheck className="w-12 h-12 text-emerald-500 dark:text-emerald-400 mx-auto opacity-80" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('noJunkFound')}</h3>
-          <p className="text-xs text-mac-subtext">{isRTL ? 'بيانات التصفح وكاش ملفات الويب نظيفة تماماً.' : 'Web browser caches, cookies & tracking artifacts are completely clean.'}</p>
+          <p className="text-xs text-mac-subtext">{t('browsersEmptyDesc')}</p>
         </div>
       ) : (
         <div className="space-y-3">
