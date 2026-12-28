@@ -1,4 +1,5 @@
 import { isWin } from './platform';
+import { cleaningEn } from './cleaning';
 import { storageMapEn } from './storageMap';
 
 /**
@@ -7,8 +8,6 @@ import { storageMapEn } from './storageMap';
  */
 export const en = {
   appName: 'CPUTY',
-  proBadge: 'PRO',
-  suiteSubtitle: isWin ? 'Windows Clean Suite' : 'macOS Clean Suite',
   smartScan: 'Smart Scan',
   systemJunk: 'System Junk',
   developerJunk: 'Developer Junk',
@@ -22,31 +21,15 @@ export const en = {
   settingsTitle: 'Preferences & Settings',
   settingsDesc: 'Customize your appearance, language, typography, notifications, and updates',
 
-  sectionCleanup: 'CLEANUP',
-  sectionProtection: 'PROTECTION',
-  sectionSpeed: 'SPEED',
-  sectionFiles: 'FILES',
-  sectionApplications: 'APPLICATIONS',
+  sectionCleanup: 'Cleanup',
+  sectionProtection: 'Protection',
+  sectionSpeed: 'Speed',
+  sectionFiles: 'Files',
+  sectionApplications: 'Apps',
 
-  protectedTag: isWin ? 'Windows Protected' : 'macOS Protected',
-  cleanSelected: 'Clean Selected',
   rescan: 'Rescan',
 
-  smartTitle: 'Smart Scan & Cleanup',
-  systemTitle: isWin ? 'Windows System Junk & Caches' : 'macOS System Junk & Caches',
-  developerTitle: 'Developer & Build Caches',
-  browsersTitle: 'Browsers & Privacy Cleanup',
-  photosTitle: 'Photos & Media Clutter',
-  cloudTitle: 'Cloud Storage Local Cache',
-  largeFilesTitle: 'Large & Hidden Files',
-  duplicatesTitle: 'Duplicate File Hunter',
-  uninstallerTitle: 'Complete App Uninstaller',
-  monitorTitle: 'Real-time System Health & Memory',
-
   macintoshHD: isWin ? 'Local Disk (C:)' : 'Macintosh HD',
-  storageFree: 'free',
-  storageTotal: 'total',
-  storageUsed: 'used',
 
   healthTitle: isWin ? 'Windows Hardware & Performance Monitor' : 'macOS Hardware & Performance Monitor',
   healthDesc: isWin 
@@ -67,7 +50,6 @@ export const en = {
   activeLabel: 'Active:',
   systemSpecsTitle: 'System Specifications',
   osVersionTitle: 'Operating System',
-  macosVersion: 'Operating System',
   systemUptime: 'System Uptime',
   computerName: 'Computer Name',
   mountPoint: 'Mount Point',
@@ -96,21 +78,6 @@ export const en = {
   testNotificationSent: isWin ? 'Test notification delivered to Action Center!' : 'Test notification delivered to Notification Center!',
   elevatedPurgeBtn: 'Elevated Purge (Admin Sudo)',
 
-
-  smartScanTitle: isWin ? 'One-Click Smart Windows Cleaner' : 'One-Click Smart macOS Cleaner',
-  smartScanDesc: 'Instantly inspect and reclaim gigabytes across system caches, developer build artifacts, browser data, and duplicate files.',
-  startSmartScan: 'Run Smart Scan',
-  scanningSystem: isWin ? 'Analyzing Windows System...' : 'Analyzing macOS System...',
-  smartScanReady: 'Smart Scan Completed',
-  itemsFoundText: 'items safe to clean',
-  cleanAllNow: 'Clean Smart Scan Items',
-  noJunkFound: isWin ? 'Your PC is clean and running at peak performance.' : 'Your Mac is clean and running at peak performance.',
-  systemCleanBadge: 'System Optimal',
-  summaryCleanup: 'Cleanup',
-  summaryProtection: 'Protection',
-  summarySpeed: 'Speed & Files',
-  reviewDetails: 'View Details',
-
   uninstallerHeaderTitle: 'Complete App Uninstaller & Leftover Hunter',
   uninstallerHeaderDesc: isWin 
     ? 'Completely remove applications along with AppData caches, registry traces, and leftover application data.'
@@ -121,44 +88,8 @@ export const en = {
   leftoversText: 'leftovers',
   uninstallSingleApp: 'Uninstall App',
 
-  systemJunkHeaderTitle: isWin ? 'Windows System Junk & Caches' : 'macOS System Junk & Caches',
-  systemJunkHeaderDesc: 'Safely reclaim disk space by purging obsolete user caches, system log archives, and crash diagnostics.',
-
-  devJunkHeaderTitle: 'Developer & Build Caches',
-  devJunkHeaderDesc: 'Eliminate heavyweight build caches from Xcode DerivedData, Homebrew downloads, Node modules, and package managers.',
-  projectsCountText: 'projects',
-
-  browserHeaderTitle: 'Browsers & Web Privacy Cleaner',
-  browserHeaderDesc: 'Wipe website cache clutter, cookie trackers, and cached assets across Chrome, Safari, Firefox, Edge, and Arc.',
-
-  photosHeaderTitle: 'Photos & Media Clutter',
-  photosHeaderDesc: 'Clear streaming caches from Spotify and Apple Music, iMovie render files, and old Desktop screenshots.',
-
-  cloudHeaderTitle: 'Cloud Storage & Large Files Hunter',
-  cloudHeaderDesc: 'Identify local offline files from iCloud, Dropbox, OneDrive, and locate forgotten giant files on your drive.',
-  minSizeLabel: 'Min size:',
-
-  duplicateHeaderTitle: 'Duplicate File Hunter',
-  duplicateHeaderDesc: 'Scan folders with cryptographic hashing to detect and reclaim space from duplicate files.',
   chooseFolderToScan: 'Choose Folder to Scan',
-  scanSelectedFolderBtn: 'Scan Folder',
-  keepOriginalAutoSelect: 'Auto-Select Duplicates (Keep Originals)',
 
-  confirmCleanup: 'Confirm File Cleanup',
-  confirmCleanupDesc: isWin ? 'The selected files and caches will be safely cleaned from your PC.' : 'The selected files and caches will be safely cleaned from your Mac.',
-  selectedItems: 'Selected Items',
-  totalSizeToFree: 'Reclaimable Space',
-  deletePermanently: 'Delete Permanently',
-  deletePermanentlyDesc: isWin ? 'Bypass Recycle Bin and immediately free up disk blocks' : 'Bypass Trash and immediately free up disk blocks',
-  cancelBtn: 'Cancel',
-  cleanNowBtn: 'Clean Now',
-  cleaningInProgress: 'Cleaning...',
-  cleaningSuccess: 'Cleanup completed successfully!',
-  cleaningPartial: 'Cleanup finished with some errors',
-  cleaningFailed: 'Cleanup failed',
-  cleanedItemsLabel: 'items cleaned',
-  freedSpaceLabel: 'Space freed',
-  cleanErrorsLabel: 'Items that could not be cleaned',
   dismiss: 'Dismiss',
   fullDiskAccessTitle: 'Some folders are hidden from scans',
   fullDiskAccessBody: 'Without Full Disk Access, macOS keeps CPUTY out of folders such as Mail, Messages, and Safari, so the sizes shown are lower than the real ones. After you turn it on, quit and reopen CPUTY.',
@@ -167,29 +98,23 @@ export const en = {
   diagnosticsTitle: 'Diagnostics',
   diagnosticsSubtitle: 'CPUTY keeps a log file. Attach it when you report a problem.',
   openLogsFolder: 'Open Logs Folder',
-  selectFolder: 'Select Folder',
   revealInFinder: isWin ? 'Reveal in File Explorer' : 'Reveal in Finder',
-  uninstallApp: 'Uninstall App',
   selectAll: 'Select All',
   unselectAll: 'Unselect All',
-  safeBadge: 'Safe',
 
   // Speed Test View
   speedTest: 'Internet Speed',
   speedTestTitle: 'Internet Speed & Connection Test',
   speedTestSubtitle: 'High-precision real-time network speed, latency, jitter, and bandwidth diagnostics',
   startSpeedTestBtn: 'START TEST',
-  testingSpeedBtn: 'TESTING...',
   testAgainBtn: 'Test Again',
   phasePing: 'Ping & Latency',
   phaseDownload: 'Download Speed',
   phaseUpload: 'Upload Speed',
-  phaseComplete: 'Test Completed',
   downloadSpeedLabel: 'Download',
   uploadSpeedLabel: 'Upload',
   pingLatencyLabel: 'Ping / Latency',
   jitterLabel: 'Jitter',
-  packetLossLabel: 'Packet Loss',
   peakSpeedLabel: 'Peak Speed',
   networkDiagnosticsTitle: 'Network & Server Diagnostics',
   ipAddressLabel: 'Public IP',
@@ -204,18 +129,11 @@ export const en = {
   capStreaming4k: '4K/8K Ultra HD Streaming',
   capGaming: 'Competitive Online Gaming',
   capVideoCalls: 'HD Video Conferencing',
-  capLargeDownloads: 'Large File Downloads',
   recentTestsTitle: 'Session Test History',
   speedTrendChartTitle: 'Speed Progression Trends',
   avgDownloadLabel: 'Avg Download',
   avgPingLabel: 'Avg Latency',
   chartFilterAll: 'All Metrics',
-  noRecentTests: 'No tests recorded in this session yet.',
-  testedJustNow: 'Just now',
-  statusIdle: 'Ready to test your internet connection',
-  statusTesting: 'Measuring real-time throughput...',
-  statusCompleted: 'Speed test completed successfully',
-  offlineNotice: 'Network unreachable. Please check your internet connection.',
 
   // Font Settings
   fontTitle: 'Application Font',
@@ -224,6 +142,7 @@ export const en = {
   fontPreviewTitle: 'Live Font Preview',
   fontPreviewSampleEn: 'The quick brown fox jumps over the lazy dog. 1234567890',
   fontPreviewSampleAr: 'أبجد هوز حطي كلمن - واجهة مستخدم سريعة وعصرية فائقة الأناقة',
+  fontPlexDesc: 'Clear in Arabic and English, and works offline',
   fontCairoDesc: 'Modern geometric typeface optimized for Arabic and English',
   fontInterDesc: 'Neutral, highly legible modern UI font crafted for screens',
   fontOutfitDesc: 'Clean, rounded contemporary geometric display font',
@@ -234,7 +153,6 @@ export const en = {
   // Software Update
   updateTitle: 'Software Updates',
   updateDesc: 'Keep CPUTY up to date with performance improvements and new features',
-  currentVersionLabel: 'Current Version',
   checkForUpdatesBtn: 'Check for Updates',
   checkingForUpdatesText: 'Checking for updates...',
   upToDateTitle: 'You are on the latest version',
@@ -254,7 +172,6 @@ export const en = {
   elevatedPurgeTooltip: 'Purge RAM with Administrator Privileges',
   cores: 'Cores',
   systemMode: 'System',
-  themeActive: 'Active',
   systemThemeNote: 'Automatically follows your macOS appearance setting.',
   associatedLeftovers: 'Associated Application Data & Residual Leftovers:',
   appBundleLabel: 'Application Bundle',
@@ -267,26 +184,15 @@ export const en = {
   req10MbpsUpload: 'Requires 10+ Mbps Upload',
   hdSupported: 'HD Supported',
   standard: 'Standard',
-  privacySafeBadge: 'Privacy Safe',
-  mediaCacheBadge: 'Media Cache',
-  heavyFileBadge: 'Heavy >1GB',
-  eachFile: 'each',
-  wastingSize: 'Wasting',
-  originalOldestBadge: 'Original (Oldest)',
 
   // Text that used to be written inside the views.
   junkFound: (size: string) => `${size} Found`,
-  itemsUnit: 'items',
-  smartCleanupDesc: 'System caches, logs, trash snapshots, and developer build artifacts',
-  smartProtectionDesc: 'Browser caches, tracking cookies, and local browsing privacy remnants',
-  smartFilesDesc: 'Photo library renders, Spotify buffers, and large media duplicates',
   systemEmptyDesc: isWin ? 'Your Windows system caches and logs are completely clean.' : 'Your system caches and logs are completely clean.',
   developerEmptyDesc: 'No residual developer caches or build artifacts found.',
   browsersEmptyDesc: 'Web browser caches, cookies & tracking artifacts are completely clean.',
   photosEmptyDesc: 'No unnecessary photo renders or media scratch buffers found.',
   largeFilesEmptyDesc: 'No files match the active size and name filter.',
   changeFolder: 'Change Folder',
-  duplicatesSummary: (groups: number, size: string) => `Found **${groups} duplicate groups** (${size} wasted)`,
   duplicatesEmptyTitle: 'No Duplicate Files Detected',
   duplicatesEmptyDesc: 'No duplicate clones or matching checksum files found in selected folders.',
   appsSelectedSummary: (selected: number, total: number) => `• **${selected}** of ${total} selected`,
@@ -296,15 +202,6 @@ export const en = {
   expandLeftovers: 'Expand leftovers',
   uninstallTitle: (count: number, name: string) => (count === 1 ? `Uninstall ${name}` : `Uninstall ${count} Applications`),
   uninstallDesc: 'Completely remove application bundles, preferences, caches, and leftover files',
-  uninstallConfirm: (count: number): string => (count === 1 ? 'Uninstall App' : 'Uninstall Selected'),
-  cleanItemsSummary: (count: number) => `Across **${count}** selected items`,
-  cleanAppsSummary: (count: number) => `Across **${count}** selected application(s) and leftovers`,
-  permanentDeleteWarning: isWin
-    ? 'Files and application binaries will be permanently deleted and cannot be restored from Recycle Bin.'
-    : 'Files and application binaries will be permanently deleted and cannot be restored from macOS Trash.',
-  moveToTrashDesc: isWin
-    ? 'Files will be safely moved to Recycle Bin so you can easily restore them if needed.'
-    : 'Files will be safely moved to macOS Trash bin so you can easily restore them if needed.',
   gaugeLoad: 'Load',
   gaugeUsed: 'Used',
   gaugeStorage: 'Storage',
@@ -326,4 +223,5 @@ export const en = {
   downloadFromGithub: 'Download DMG directly from GitHub',
 
   storageMap: storageMapEn,
+  cleaning: cleaningEn,
 };

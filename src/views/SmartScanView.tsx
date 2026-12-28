@@ -1,400 +1,151 @@
-import React from 'react';
-import {
-  Rocket,
-  Trash2,
-  ShieldCheck,
-  Sparkles,
-  ChevronRight,
-  Loader2,
-  Layers,
-} from 'lucide-react';
-import { ScanResult, ScanCategory } from '../types';
-import { formatBytes } from '../utils/formatters';
+import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import type { ScanResult, StorageMap } from '../types';
+import { Button, ByteSize, DiskBar, FOCUS_RING, HEADING_COLOR } from '../ui';
+import { diskSegments, type DiskUsage } from '../utils/diskSegments';
+import { formatBytes, formatRelativeTime } from '../utils/formatters';
+import { defaultItems, totalSize } from '../utils/selection';
+import type { JunkCategory } from './JunkView';
 
 interface SmartScanViewProps {
+  results: Record<JunkCategory, ScanResult | null>;
+  disk: DiskUsage;
+  diskName: string;
   isScanning: boolean;
-  onStartScan: () => void;
-  onCleanAll: () => void;
-  onNavigateCategory: (category: ScanCategory) => void;
-  systemResult: ScanResult | null;
-  devResult: ScanResult | null;
-  browserResult: ScanResult | null;
-  photosResult: ScanResult | null;
+  isCleaning: boolean;
+  onScan: () => void;
+  onClean: () => void;
+  onOpenCategory: (category: JunkCategory) => void;
 }
 
-const splitFormattedBytes = (bytes: number) => {
-  const formatted = formatBytes(bytes);
-  const parts = formatted.trim().split(' ');
-  if (parts.length >= 2) {
-    return { value: parts[0], unit: parts.slice(1).join(' ') };
-  }
-  return { value: formatted, unit: '' };
-};
+const isolate = (value: string) => `\u2066${value}\u2069`;
 
+/** How much space can come back, where it is, and one button to get it. */
 export const SmartScanView: React.FC<SmartScanViewProps> = ({
+  results,
+  disk,
+  diskName,
   isScanning,
-  onStartScan,
-  onCleanAll,
-  onNavigateCategory,
-  systemResult,
-  devResult,
-  browserResult,
-  photosResult,
+  isCleaning,
+  onScan,
+  onClean,
+  onOpenCategory,
 }) => {
-  const { t, text } = useLanguage();
+  const { t, language, text: { cleaning: text, storageMap } } = useLanguage();
+  const [map, setMap] = useState<StorageMap | null>(null);
 
-  const systemSize = systemResult?.totalSize || 0;
-  const devSize = devResult?.totalSize || 0;
-  const browserSize = browserResult?.totalSize || 0;
-  const photosSize = photosResult?.totalSize || 0;
-  const totalCleanable = systemSize + devSize + browserSize + photosSize;
-  const { value: cleanableValue, unit: cleanableUnit } = splitFormattedBytes(totalCleanable);
+  useEffect(() => {
+    let current = true;
+    window.cputyAPI?.getSavedStorageMap().then(
+      (saved) => current && setMap(saved),
+      () => undefined // Without a map the bar shows used space as one part.
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
 
-  const hasScanned = Boolean(systemResult || devResult || browserResult || photosResult);
+  // Only what is selected from the start: the number shown is the number the button cleans.
+  const sources = (
+    [
+      { id: 'system', name: t('systemJunk') },
+      { id: 'developer', name: t('developerJunk') },
+      { id: 'browsers', name: t('browsersPrivacy') },
+      { id: 'photos', name: t('photosMedia') },
+    ] as const
+  )
+    .map((source) => ({ ...source, bytes: totalSize(defaultItems(results[source.id])) }))
+    .sort((a, b) => b.bytes - a.bytes);
+  const reclaimable = Object.values(results).flatMap(defaultItems);
+  const bytes = totalSize(reclaimable);
+  const largest = sources[0].bytes;
+  const scannedAt = Math.max(...Object.values(results).map((result) => result?.scannedAt ?? 0));
+  const [number, unit] = formatBytes(bytes).split(' ');
 
-  // Group into 3 signature CleanMyMac X pillars:
-  // 1. CLEANUP (System Junk + Developer Build artifacts)
-  // 2. PROTECTION & PRIVACY (Browser caches & tracking artifacts)
-  // 3. SPEED & FILES (Photos thumbnails, media cache & clutter)
-  const cleanupTotalSize = systemSize + devSize;
-  const cleanupItemCount = (systemResult?.itemCount || 0) + (devResult?.itemCount || 0);
-
-  const protectionTotalSize = browserSize;
-  const protectionItemCount = browserResult?.itemCount || 0;
-
-  const speedTotalSize = photosSize;
-  const speedItemCount = photosResult?.itemCount || 0;
+  const hasSpace = bytes > 0;
+  const title = hasSpace ? text.reclaimable : isScanning ? text.scanning : scannedAt ? text.nothingFound : text.notScanned;
+  const hint =
+    isScanning && !hasSpace
+      ? text.notScannedHint
+      : scannedAt
+        ? hasSpace ? text.scanned(formatRelativeTime(scannedAt, language)) : text.nothingFoundHint
+        : text.notScannedHint;
 
   return (
-    <div className="p-8 max-w-5xl mx-auto space-y-8 flex flex-col items-center">
-      {/* Hero Header Typography */}
-      <div className="text-center space-y-2.5 max-w-xl">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-black tracking-wide uppercase shadow-xs">
-          <Sparkles className="w-4 h-4 animate-pulse-subtle" />
-          <span>{t('smartScanTitle')}</span>
-        </div>
-        <h1 className="text-3xl md:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
-          {isScanning 
-            ? t('scanningSystem') 
-            : hasScanned 
-              ? (totalCleanable > 0 
-                  ? text.junkFound(formatBytes(totalCleanable)) 
-                  : t('smartScanReady'))
-              : t('startSmartScan')
-          }
-        </h1>
-        <p className="text-xs md:text-sm font-semibold text-slate-600 dark:text-slate-300 leading-relaxed">
-          {t('smartScanDesc')}
-        </p>
-      </div>
-
-      {/* Signature 3D Glass Morphism & Luminous Ring Gauge Centerpiece */}
-      <div className="flex flex-col items-center justify-center relative py-4">
-        <div className="cputy-gauge-stage">
-          {/* Ambient Backlight Aura */}
-          <div className="cputy-gauge-aura" />
-
-          {/* Luminous Circular Ring Gauge SVG */}
-          <svg className="cputy-gauge-svg" viewBox="0 0 280 280">
-            <defs>
-              <linearGradient id="cputyGaugeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#169873" />
-                <stop offset="26%" stopColor="#9EBD6E" />
-                <stop offset="52%" stopColor="#FFD3BA" />
-                <stop offset="78%" stopColor="#F49FBC" />
-                <stop offset="100%" stopColor="#805D93" />
-              </linearGradient>
-              <linearGradient id="cputyEmeraldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#169873" />
-                <stop offset="100%" stopColor="#9EBD6E" />
-              </linearGradient>
-              <filter id="cputyGaugeGlow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="4" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-
-            {/* Outer Fine Orbit Track (subtle dashed ring) */}
-            <circle
-              cx="140"
-              cy="140"
-              r="132"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1"
-              strokeDasharray="4 8"
-              className="text-pink-400/25 dark:text-pink-300/15 cputy-orbit-track"
-            />
-
-            {/* Background Base Track */}
-            <circle
-              cx="140"
-              cy="140"
-              r="115"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="7"
-              className="text-slate-200/70 dark:text-slate-800/80"
-            />
-
-            {/* Active Luminous Progress Ring */}
-            <circle
-              cx="140"
-              cy="140"
-              r="115"
-              fill="none"
-              stroke={hasScanned && totalCleanable === 0 ? "url(#cputyEmeraldGradient)" : "url(#cputyGaugeGradient)"}
-              strokeWidth="7.5"
-              strokeLinecap="round"
-              filter="url(#cputyGaugeGlow)"
-              strokeDasharray={
-                isScanning 
-                  ? "180 542" 
-                  : hasScanned 
-                    ? (totalCleanable > 0 ? "722 0" : "722 0") 
-                    : "380 342"
-              }
-              className={`transition-all duration-700 ${isScanning ? 'cputy-gauge-active-spin' : ''}`}
-              style={{
-                transformOrigin: 'center',
-                transform: isScanning ? undefined : 'rotate(-90deg)'
-              }}
-            />
-
-            {/* Secondary Accent Inner Halo Ring */}
-            <circle
-              cx="140"
-              cy="140"
-              r="104"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1"
-              strokeDasharray="3 6"
-              className="text-emerald-500/30 dark:text-emerald-400/20"
-            />
-          </svg>
-
-          {/* Sonar Ripple Pulse when Scanning */}
-          {isScanning && <div className="cputy-gauge-ripple" />}
-
-          {/* The 3D Glassmorphism Center Disc */}
-          <div 
-            onClick={!isScanning ? (hasScanned && totalCleanable > 0 ? onCleanAll : onStartScan) : undefined}
-            className={`cputy-gauge-disc ${isScanning ? 'animate-pulse-subtle' : ''}`}
-          >
-            {/* Specular Crescent Reflection */}
-            <div className="cputy-gauge-highlight" />
-
-            {/* Inner Content */}
-            <div className="cputy-gauge-core px-4 select-none">
-              {isScanning ? (
-                <div className="flex flex-col items-center gap-2.5">
-                  <div className="relative">
-                    <Loader2 className="w-12 h-12 text-emerald-500 dark:text-emerald-400 animate-spin" />
-                    <Rocket className="w-5 h-5 text-emerald-600 dark:text-emerald-300 absolute inset-0 m-auto" />
-                  </div>
-                  <span className="text-xs font-mono font-black tracking-wider text-emerald-600 dark:text-emerald-300 uppercase drop-shadow-xs">
-                    {t('scanningSystem')}
-                  </span>
-                </div>
-              ) : hasScanned ? (
-                <div className="flex flex-col items-center gap-2">
-                  {/* Status Capsule Badge */}
-                  <span className={`text-[10.5px] font-bold font-mono tracking-wider uppercase px-3 py-0.5 rounded-full ${
-                    totalCleanable > 0 
-                      ? 'bg-pink-500/15 text-pink-600 dark:text-pink-300 border border-pink-500/30 shadow-xs' 
-                      : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 shadow-xs'
-                  }`}>
-                    {totalCleanable > 0 ? t('totalSizeToFree') : t('systemCleanBadge')}
-                  </span>
-
-                  {/* Cleanable Value & Unit (Guaranteed LTR order so RTL never flips it to GB 3.3) */}
-                  <div className="flex items-baseline justify-center gap-1.5 font-mono select-none" dir="ltr">
-                    <span className="text-4xl md:text-5xl font-black tracking-tight text-slate-900 dark:text-white drop-shadow-xs">
-                      {cleanableValue}
-                    </span>
-                    <span className="text-lg md:text-xl font-bold text-slate-500 dark:text-slate-300">
-                      {cleanableUnit}
-                    </span>
-                  </div>
-
-                  {/* Subtitle / Item Count with live dot indicator */}
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    <span className={`w-1.5 h-1.5 rounded-full ${totalCleanable > 0 ? 'bg-pink-500 animate-pulse' : 'bg-emerald-500'}`} />
-                    <span>{totalCleanable > 0 ? t('itemsFoundText') : t('noJunkFound')}</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-2.5">
-                  <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-lavender-500/20 dark:from-emerald-500/25 dark:to-pink-500/25 border border-white/30 dark:border-white/15 text-emerald-600 dark:text-emerald-300 shadow-inner">
-                    <Rocket className="w-8 h-8" />
-                  </div>
-                  <span className="text-xs font-black tracking-wider uppercase text-slate-800 dark:text-slate-200 drop-shadow-xs">
-                    {t('startSmartScan')}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* CleanMyMac X Large Action Button Pill */}
-        <div className="mt-6 z-20 flex items-center gap-3">
-          {isScanning ? (
-            <button
-              disabled
-              className="cleanmymac-pill-btn opacity-80 cursor-wait font-black"
-            >
-              <Loader2 className="w-4 h-4 animate-spin text-emerald-200" />
-              <span>{t('scanningSystem')}</span>
-            </button>
-          ) : !hasScanned ? (
-            <button
-              onClick={onStartScan}
-              className="cleanmymac-pill-btn font-black text-base"
-            >
-              <Rocket className="w-5 h-5" />
-              <span>{t('startSmartScan')}</span>
-            </button>
-          ) : (
-            <div className="flex items-center gap-3">
-              {totalCleanable > 0 ? (
-                <button
-                  onClick={onCleanAll}
-                  className="cleanmymac-pill-btn cleanmymac-pill-btn-clean font-black text-base"
-                >
-                  <Sparkles className="w-5 h-5" />
-                  <span>{t('cleanAllNow')} ({formatBytes(totalCleanable)})</span>
-                </button>
-              ) : (
-                <button
-                  onClick={onStartScan}
-                  className="cleanmymac-pill-btn font-black text-base"
-                >
-                  <Sparkles className="w-5 h-5" />
-                  <span>{t('rescan')}</span>
-                </button>
-              )}
-
-              <button
-                onClick={onStartScan}
-                className="px-6 py-3.5 rounded-full cputy-btn-secondary text-xs font-black transition-all cursor-pointer shadow-xs hover:bg-black/10 dark:hover:bg-white/10"
-              >
-                {t('rescan')}
-              </button>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-8 pt-1 pb-8">
+      <section className="flex flex-wrap items-end justify-between gap-5">
+        <div className="flex flex-wrap items-end gap-4.5">
+          {hasSpace && (
+            <div dir="ltr" className="text-[96px] leading-[.86] font-ui-bold! tracking-[-0.04em]! text-ui-reclaim">
+              {number}
+              <span className="ms-2 text-[34px]">{unit}</span>
             </div>
           )}
-        </div>
-      </div>
-
-      {/* CleanMyMac X 3-Module Breakdown Cards */}
-      <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 z-10">
-        {/* Module 1: Cleanup (System Junk & Developer) */}
-        <div 
-          onClick={() => onNavigateCategory('system')}
-          className="p-5 rounded-3xl cputy-card cursor-pointer group flex flex-col justify-between border border-emerald-500/30 hover:border-emerald-500/60 shadow-glow-emerald transition-all"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3.5 rounded-2xl bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 group-hover:scale-110 transition-transform shadow-xs">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="text-end">
-              <span className="text-xl font-black font-mono text-slate-900 dark:text-white block">
-                {formatBytes(cleanupTotalSize)}
-              </span>
-              <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 font-mono">
-                {cleanupItemCount} {t('itemsUnit')}
-              </span>
-            </div>
-          </div>
-
           <div>
-            <h3 className="text-base font-black text-slate-900 dark:text-white group-hover:text-emerald-500 transition-colors">
-              {t('summaryCleanup')}
-            </h3>
-            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1 line-clamp-2 leading-relaxed">
-              {t('smartCleanupDesc')}
-            </p>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between text-xs text-emerald-600 dark:text-emerald-400 font-black group-hover:underline">
-            <span>{t('reviewDetails')}</span>
-            <ChevronRight className="w-4 h-4 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 rtl:rotate-180 transition-transform" />
+            <h1 className={`text-2xl leading-snug font-ui-bold ${HEADING_COLOR}`}>{title}</h1>
+            <p className="text-[15px] text-ui-muted">{hint}</p>
           </div>
         </div>
-
-        {/* Module 2: Protection (Browsers & Privacy) */}
-        <div 
-          onClick={() => onNavigateCategory('browsers')}
-          className="p-5 rounded-3xl cputy-card cursor-pointer group flex flex-col justify-between border border-emerald-500/30 hover:border-emerald-500/60 shadow-glow-emerald transition-all"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3.5 rounded-2xl bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 group-hover:scale-110 transition-transform shadow-xs">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div className="text-end">
-              <span className="text-xl font-black font-mono text-slate-900 dark:text-white block">
-                {formatBytes(protectionTotalSize)}
-              </span>
-              <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 font-mono">
-                {protectionItemCount} {t('itemsUnit')}
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <h3 className="text-base font-black text-slate-900 dark:text-white group-hover:text-emerald-500 transition-colors">
-              {t('summaryProtection')}
-            </h3>
-            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1 line-clamp-2 leading-relaxed">
-              {t('smartProtectionDesc')}
-            </p>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between text-xs text-emerald-600 dark:text-emerald-400 font-black group-hover:underline">
-            <span>{t('reviewDetails')}</span>
-            <ChevronRight className="w-4 h-4 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 rtl:rotate-180 transition-transform" />
-          </div>
+        <div className="flex gap-3">
+          <Button size="lg" variant={hasSpace ? 'secondary' : 'primary'} disabled={isScanning || isCleaning} onClick={onScan}>
+            {isScanning ? text.scanning : scannedAt ? text.scanAgain : text.scan}
+          </Button>
+          {hasSpace && (
+            <Button size="lg" disabled={isScanning || isCleaning} onClick={onClean}>
+              {isCleaning ? text.cleaning : <>{text.clean} <ByteSize bytes={bytes} /></>}
+            </Button>
+          )}
         </div>
+      </section>
 
-        {/* Module 3: Speed & Files (Photos, Media & Large Files) */}
-        <div 
-          onClick={() => onNavigateCategory('photos')}
-          className="p-5 rounded-3xl cputy-card cursor-pointer group flex flex-col justify-between border border-emerald-500/30 hover:border-emerald-500/60 shadow-glow-emerald transition-all"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3.5 rounded-2xl bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 group-hover:scale-110 transition-transform shadow-xs">
-              <Layers className="w-5 h-5" />
-            </div>
-            <div className="text-end">
-              <span className="text-xl font-black font-mono text-slate-900 dark:text-white block">
-                {formatBytes(speedTotalSize)}
-              </span>
-              <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 font-mono">
-                {speedItemCount} {t('itemsUnit')}
-              </span>
-            </div>
+      {disk.totalBytes > 0 && (
+        <section className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap justify-between gap-3 text-[15px]">
+            <h2 className={`font-ui-semibold ${HEADING_COLOR}`}><bdi>{diskName}</bdi></h2>
+            <span className="text-ui-muted">
+              {text.usedOf} <ByteSize bytes={disk.usedBytes} /> {text.of} <ByteSize bytes={disk.totalBytes} />
+            </span>
           </div>
+          <DiskBar
+            detailed
+            totalBytes={disk.totalBytes}
+            label={text.diskBarLabel(isolate(formatBytes(disk.usedBytes)), isolate(formatBytes(disk.totalBytes)), isolate(formatBytes(bytes)))}
+            segments={diskSegments(disk, reclaimable, map, {
+              used: text.used,
+              other: text.other,
+              reclaim: text.canBeFreed,
+              free: text.freeSpace,
+              categories: storageMap.categories,
+            })}
+          />
+        </section>
+      )}
 
-          <div>
-            <h3 className="text-base font-black text-slate-900 dark:text-white group-hover:text-emerald-500 transition-colors">
-              {t('summarySpeed')}
-            </h3>
-            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1 line-clamp-2 leading-relaxed">
-              {t('smartFilesDesc')}
-            </p>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between text-xs text-emerald-600 dark:text-emerald-400 font-black group-hover:underline">
-            <span>{t('reviewDetails')}</span>
-            <ChevronRight className="w-4 h-4 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 rtl:rotate-180 transition-transform" />
-          </div>
-        </div>
-      </div>
+      {hasSpace && (
+        <section>
+          <h2 className={`mb-2.5 text-lg font-ui-bold ${HEADING_COLOR}`}>{text.whereFrom}</h2>
+          <ul>
+            {sources.filter((source) => source.bytes > 0).map((source) => (
+              <li key={source.id} className="border-t border-ui-line">
+                <button
+                  type="button"
+                  onClick={() => onOpenCategory(source.id)}
+                  className={`-mx-3 flex w-[calc(100%+1.5rem)] cursor-pointer items-center gap-3.5 rounded-sm px-3 py-2.5 text-start hover:bg-ui-selected ${FOCUS_RING}`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-ui-semibold">{source.name}</span>
+                    <span className="block text-sm text-ui-muted">{text.sources[source.id]}</span>
+                  </span>
+                  <span aria-hidden="true" className="h-2 w-40 overflow-hidden rounded-xs bg-ui-selected">
+                    <span className="block h-full bg-ui-reclaim" style={{ width: `${largest > 0 ? (source.bytes / largest) * 100 : 0}%` }} />
+                  </span>
+                  <ByteSize bytes={source.bytes} className="w-20 text-end text-base font-ui-semibold" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 };
