@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.0] - 2026-12-28
+
+### Added
+- **A new interface**: a clearer sidebar, one place to confirm every removal, light and dark themes, and rewritten English and Arabic texts.
+- **What grew**: Smart Scan and the Storage Map show what grew in about a week. It appears once there are two analyses about a day apart.
+- **Files of deleted apps** (macOS): App Uninstaller finds what apps that are no longer installed left behind. They can only go to the Trash.
+- **Most demanding apps**: System Health lists the apps that use the processor and memory most.
+- **Scheduled scan**: every day or every week while CPUTY is open, off by default. It only reads and sends a notification; it never removes anything.
+
+### Changed
+- The Storage Map lists the folders inside "Your files" and "App data" directly.
+- Internet Speed no longer shows the provider and city.
+- **Windows: apps are uninstalled from Windows Settings.** CPUTY used to move an app's folder to the Recycle Bin without running its uninstaller, and that folder was sometimes a guess, so another app's files could go with it.
+- Windows: "Clean Inactive RAM" is gone. It reported success but freed nothing, as Windows has no such command.
+
+### Fixed
+- Items moved to the Trash no longer count as freed space.
+- Windows texts name the Recycle Bin and Windows folders instead of the Trash and macOS ones.
+
+---
+
 ## [1.7.1] - 2026-12-21
 
 ### Fixed

@@ -212,7 +212,12 @@ app.whenReady().then(() => {
   handleTrusted('scan-dev-junk', async (event) => registerScanResult(await runScan<ScanResult>(event.sender, 'developer')));
   handleTrusted('scan-browsers', async (event) => registerScanResult(await runScan<ScanResult>(event.sender, 'browsers')));
   handleTrusted('scan-photos-junk', async (event) => registerScanResult(await runScan<ScanResult>(event.sender, 'photos')));
-  handleTrusted('scan-installed-apps', async (event) => registerScanResult(await runScan<InstalledApp[]>(event.sender, 'apps')));
+  handleTrusted('scan-installed-apps', async (event) => {
+    const apps = await runScan<InstalledApp[]>(event.sender, 'apps');
+    // Windows apps are removed by their own uninstaller. Their folders are partly guessed (a game's
+    // can be the whole launcher), so they never become paths that may be deleted.
+    return isWindows ? apps : registerScanResult(apps);
+  });
 
   handleTrusted('scan-leftovers', async (event) => registerScanResult(await runScan<AppLeftover[]>(event.sender, 'leftovers')));
   handleTrusted('get-app-usage', () => getAppUsage());
@@ -339,6 +344,9 @@ app.whenReady().then(() => {
   handleTrusted('open-full-disk-access-settings', async () => {
     // A fixed system URL: nothing from the renderer reaches openExternal.
     if (isMac) await shell.openExternal(FULL_DISK_ACCESS_SETTINGS_URL);
+  });
+  handleTrusted('open-windows-apps-settings', async () => {
+    if (isWindows) await shell.openExternal('ms-settings:appsfeatures');
   });
   handleTrusted('get-update-status', () => updateManager.getStatus());
 

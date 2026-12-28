@@ -347,10 +347,6 @@ async function scanWindowsInstalledApps(onProgress?: ProgressCallback): Promise<
       }
     }
 
-    if (!appPath) {
-      appPath = raw.InstallLocation || (raw.UninstallString ? raw.UninstallString.split(' ')[0].replace(/^["']|["']$/g, '') : 'Windows Program');
-    }
-
     let appSize = 0;
     if (typeof raw.EstimatedSize === 'number' && raw.EstimatedSize > 0) {
       appSize = raw.EstimatedSize * 1024;

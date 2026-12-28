@@ -117,7 +117,7 @@ export function setupTray(getMainWindow: () => BrowserWindow | null): Tray | nul
     }
 
     try {
-      tray.setToolTip('CPUTY - Real-time System Health & RAM Cleaner');
+      tray.setToolTip('CPUTY - System Health & Storage');
     } catch {
       // ignore
     }
@@ -180,19 +180,22 @@ export function setupTray(getMainWindow: () => BrowserWindow | null): Tray | nul
         click: () => showAppWindow(getWin),
       },
       { type: 'separator' },
-      {
-        label: '🧹 Clean Inactive RAM',
-        click: async () => {
-          const res = await purgeRAM();
-          sendDesktopNotification({
-            title: 'CPUTY RAM Optimizer',
-            body: res.success ? 'Inactive RAM successfully purged!' : res.message,
-            category: 'purge',
-          });
-          await updateMenu();
+      // Windows has no command to free memory.
+      ...(process.platform === 'win32' ? [] : [
+        {
+          label: '🧹 Clean Inactive RAM',
+          click: async () => {
+            const res = await purgeRAM();
+            sendDesktopNotification({
+              title: 'CPUTY RAM Optimizer',
+              body: res.success ? 'Inactive RAM successfully purged!' : res.message,
+              category: 'purge',
+            });
+            await updateMenu();
+          },
         },
-      },
-      { type: 'separator' },
+        { type: 'separator' as const },
+      ]),
       {
         label: '🚀 Open CPUTY',
         click: () => showAppWindow(getWin),

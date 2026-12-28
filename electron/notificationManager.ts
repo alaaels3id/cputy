@@ -274,11 +274,12 @@ export function checkSystemThresholdAlerts(cpuPercent: number, ramPercent: numbe
     if (now - lastRamAlertTime > ALERT_THROTTLE_MS) {
       lastRamAlertTime = now;
       const isFullRam = ramPercent >= 95;
+      const canPurge = process.platform !== 'win32';
       sendDesktopNotification({
         title: isFullRam ? '🚨 RAM is Full! Memory Clean Recommended' : `🧠 Memory Pressure Alert (${ramPercent}%)`,
-        body: `Unified Memory is ${ramPercent}% full. Click this notification to immediately purge inactive RAM.`,
+        body: `Memory is ${ramPercent}% full.${canPurge ? ' Click this notification to free inactive memory.' : ''}`,
         category: 'ram',
-        onClick: async () => {
+        onClick: !canPurge ? undefined : async () => {
           const res = await purgeRAM();
           sendDesktopNotification({
             title: 'CPUTY Memory Cleaned',

@@ -346,6 +346,8 @@ export interface CPUTYAPI {
   getAppVersion?: () => Promise<string>;
   getFullDiskAccessStatus: () => Promise<FullDiskAccessStatus>;
   openFullDiskAccessSettings: () => Promise<void>;
+  /** Windows only: opens the system's list of installed apps, where each can be uninstalled. */
+  openWindowsAppsSettings: () => Promise<void>;
   openLogsFolder: () => Promise<void>;
   scanStorage: () => Promise<StorageMap>;
   getSavedStorageMap: () => Promise<StorageMap | null>;

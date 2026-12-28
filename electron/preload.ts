@@ -35,6 +35,7 @@ const api: CPUTYAPI = {
   quitAndInstallUpdate: () => ipcRenderer.invoke('quit-and-install-update'),
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
   getFullDiskAccessStatus: () => ipcRenderer.invoke('get-full-disk-access-status'),
+  openWindowsAppsSettings: () => ipcRenderer.invoke('open-windows-apps-settings'),
   openFullDiskAccessSettings: () => ipcRenderer.invoke('open-full-disk-access-settings'),
   openLogsFolder: () => ipcRenderer.invoke('open-logs-folder'),
   scanStorage: () => ipcRenderer.invoke('scan-storage'),
