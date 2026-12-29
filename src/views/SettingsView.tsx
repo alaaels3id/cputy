@@ -4,6 +4,7 @@ import { ScheduleSettings } from '../components/ScheduleSettings';
 import { SettingRow } from '../components/SettingRow';
 import { SoftwareUpdateRow } from '../components/SoftwareUpdateRow';
 import { useFont } from '../context/FontContext';
+import { isWin } from '../i18n/platform';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import type { NotificationSettings } from '../types';
@@ -100,7 +101,7 @@ export const SettingsView: React.FC = () => {
         <SettingRow as="label" title={text.enabled} hint={text.enabledHint}>{checkbox('enabled')}</SettingRow>
         <SettingRow as="label" title={text.sound}>{checkbox('sound')}</SettingRow>
         <SettingRow as="label" title={text.onClean} hint={text.onCleanHint}>{checkbox('notifyOnCleanComplete')}</SettingRow>
-        <SettingRow as="label" title={text.onPurge}>{checkbox('notifyOnPurge')}</SettingRow>
+        {!isWin && <SettingRow as="label" title={text.onPurge}>{checkbox('notifyOnPurge')}</SettingRow>}
         <SettingRow title={text.onHighCpu} hint={text.threshold(notifications.cpuThreshold)}>
           {threshold('cpuThreshold', notifications.notifyOnHighCpu)}
           {checkbox('notifyOnHighCpu', text.onHighCpu)}

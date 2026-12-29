@@ -197,19 +197,7 @@ export async function getDiskStats(targetMount?: string): Promise<DiskStats> {
  */
 export async function purgeSystemRAM(elevated = false): Promise<{ success: boolean; message: string }> {
   if (isWindows) {
-    try {
-      // Run PowerShell garbage collection and working set trim
-      await execAsync('powershell -NoProfile -NonInteractive -Command "[System.GC]::Collect(); [System.GC]::WaitForPendingFinalizers()"');
-      return {
-        success: true,
-        message: 'Windows memory working sets and garbage collection successfully optimized.',
-      };
-    } catch {
-      return {
-        success: true,
-        message: 'System memory optimization completed.',
-      };
-    }
+    return { success: false, message: 'Windows manages inactive memory itself and has no command to free it.' };
   } else if (isMac) {
     try {
       if (elevated) {

@@ -1,11 +1,13 @@
-import { isWin } from './platform';
+import { binAr, binEn, isWin } from './platform';
 
-const bin = isWin ? 'Recycle Bin' : 'Trash';
 
 /** Text of App Uninstaller, System Health, Internet Speed, and Settings. `screensAr` must define every key. */
 export const screensEn = {
   uninstaller: {
-    description: `Removes an app together with the files it keeps elsewhere. Everything goes to the ${bin} unless you choose otherwise.`,
+    /** Windows only: each app there has its own uninstaller, and only that removes it completely. */
+    windowsDescription: 'What each app takes on the disk. Windows removes apps with their own uninstaller.',
+    openWindowsSettings: 'Uninstall in Windows Settings',
+    description: `Removes an app together with the files it keeps elsewhere. Everything goes to the ${binEn} unless you choose otherwise.`,
     search: 'Search apps',
     list: 'Installed apps',
     select: (name: string) => `Select ${name}`,
@@ -112,7 +114,8 @@ export const screensEn = {
     font: 'Font',
     fontHint: 'For the whole interface',
     schedule: 'Scheduled scan',
-    scheduleHint: 'Scans while CPUTY is open, also with its window closed, and tells you what can be freed. It never removes anything.',
+    // Closing the window quits the app on Windows.
+    scheduleHint: `Scans while CPUTY is open${isWin ? '' : ', also with its window closed'}, and tells you what can be freed. It never removes anything.`,
     frequencies: { off: 'Off', daily: 'Every day', weekly: 'Every week' },
     scheduleTime: 'When',
     weekday: 'Day',
@@ -151,10 +154,11 @@ export const screensEn = {
   },
 };
 
-const binAr = isWin ? 'سلة المحذوفات' : 'السلة';
 
 export const screensAr: typeof screensEn = {
   uninstaller: {
+    windowsDescription: 'كل تطبيق واخد قد إيه من القرص. Windows بيشيل كل تطبيق بالـ uninstaller بتاعه.',
+    openWindowsSettings: 'شيله من إعدادات Windows',
     description: `بيشيل التطبيق ومعاه الملفات اللي سايبها في أماكن تانية. كله بينتقل إلى ${binAr} إلا لو اخترت غير كده.`,
     search: 'دوّر على تطبيق',
     list: 'التطبيقات المثبّتة',
@@ -262,7 +266,7 @@ export const screensAr: typeof screensEn = {
     font: 'الخط',
     fontHint: 'خط الواجهة كلها',
     schedule: 'الفحص المجدول',
-    scheduleHint: 'بيفحص وCPUTY مفتوح، حتى لو النافذة مقفولة، ويقولك تقدر ترجّع قد إيه. عمره ما بيمسح حاجة.',
+    scheduleHint: `بيفحص وCPUTY مفتوح${isWin ? '' : '، حتى لو النافذة مقفولة'}، ويقولك تقدر ترجّع قد إيه. عمره ما بيمسح حاجة.`,
     frequencies: { off: 'مقفول', daily: 'كل يوم', weekly: 'كل أسبوع' },
     scheduleTime: 'الميعاد',
     weekday: 'اليوم',
@@ -297,6 +301,6 @@ export const screensAr: typeof screensEn = {
     openRelease: 'شوفه على GitHub',
     logs: 'السجلات',
     logsHint: 'ابعتها معاك لما تبلّغ عن مشكلة',
-    openLogs: 'افتح المجلد',
+    openLogs: 'افتح الفولدر',
   },
 };

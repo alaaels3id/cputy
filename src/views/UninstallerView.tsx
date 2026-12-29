@@ -126,7 +126,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({
         <Page>
           <PageHeader
             title={t('appUninstaller')}
-            description={isLeftovers ? text.leftoversDescription : text.description}
+            description={isLeftovers ? text.leftoversDescription : isWin ? text.windowsDescription : text.description}
             actions={
               <Button variant="secondary" disabled={isBusy} onClick={isLeftovers ? onScanLeftovers : onRescan}>
                 {isSearching ? cleaning.scanning : cleaning.scanAgain}
@@ -155,13 +155,15 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({
                 <ul>
                   {visible.map((app) => (
                     <li key={app.id} className={clsx('flex items-center gap-3 border-t border-ui-line ps-3', app === open && 'bg-ui-selected')}>
-                      <input
-                        type="checkbox"
-                        aria-label={text.select(app.name)}
-                        checked={selectedIds.has(app.id)}
-                        onChange={(event) => setSelectedIds(withIds(selectedIds, [app.id], event.target.checked))}
-                        className={clsx('size-5 shrink-0', INPUT_ACCENT, FOCUS_RING)}
-                      />
+                      {!isWin && (
+                        <input
+                          type="checkbox"
+                          aria-label={text.select(app.name)}
+                          checked={selectedIds.has(app.id)}
+                          onChange={(event) => setSelectedIds(withIds(selectedIds, [app.id], event.target.checked))}
+                          className={clsx('size-5 shrink-0', INPUT_ACCENT, FOCUS_RING)}
+                        />
+                      )}
                       <button
                         type="button"
                         aria-pressed={app === open}
@@ -198,16 +200,20 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({
                           <span className="block text-base font-ui-semibold">{part.name}</span>
                           <span className="block text-[13px] text-ui-muted wrap-anywhere"><bdi dir="ltr">{formatPath(part.path)}</bdi></span>
                         </span>
-                        <RevealButton path={part.path} />
+                        {part.path && <RevealButton path={part.path} />}
                         <ByteSize bytes={part.size} className="min-w-18 text-end text-[15px] font-ui-semibold" />
                       </li>
                     ))}
                   </ul>
                   {selected.length === 0 && (
                     <div className="flex justify-end">
-                      <Button size="lg" disabled={isBusy} onClick={() => remove([open])}>
-                        {isCleaning ? cleaning.cleaning : isLeftovers ? text.removeLeftovers : text.remove}
-                      </Button>
+                      {isWin ? (
+                        <Button size="lg" onClick={() => window.cputyAPI?.openWindowsAppsSettings()}>{text.openWindowsSettings}</Button>
+                      ) : (
+                        <Button size="lg" disabled={isBusy} onClick={() => remove([open])}>
+                          {isCleaning ? cleaning.cleaning : isLeftovers ? text.removeLeftovers : text.remove}
+                        </Button>
+                      )}
                     </div>
                   )}
                 </section>

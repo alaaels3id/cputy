@@ -1,4 +1,4 @@
-import { isWin } from './platform';
+import { binEn, isWin, toBinAr } from './platform';
 
 /** Text of the sidebar, Smart Scan, and the cleaning screens. `cleaningAr` must define every key. */
 export const cleaningEn = {
@@ -40,10 +40,10 @@ export const cleaningEn = {
   selectNone: 'Select none',
   selected: 'Selected',
   notSelected: 'Not selected',
-  toTrash: 'Move to Trash',
+  toTrash: `Move to ${binEn}`,
   permanently: 'Delete permanently',
   howToRemove: 'How to remove',
-  trashHint: `You can put the files back. The space returns once the ${isWin ? 'Recycle Bin' : 'Trash'} is emptied.`,
+  trashHint: `You can put the files back. The space returns once the ${binEn} is emptied.`,
   permanentHint: 'The space returns right away, and the files cannot be restored.',
   chooseFirst: 'Select something first',
   cleaning: 'Cleaning…',
@@ -74,8 +74,8 @@ export const cleaningEn = {
   confirmPermanentTitle: (size: string) => `Delete ${size} permanently?`,
   cancel: 'Cancel',
   freed: (size: string) => `${size} is free again`,
-  trashed: (size: string) => `${size} moved to the ${isWin ? 'Recycle Bin' : 'Trash'}`,
-  trashedHint: `Empty the ${isWin ? 'Recycle Bin' : 'Trash'} to get the space back.`,
+  trashed: (size: string) => `${size} moved to the ${binEn}`,
+  trashedHint: `Empty the ${binEn} to get the space back.`,
   cleanedCount: (count: number) => (count === 1 ? '1 item' : `${count} items`),
   failed: 'Nothing was removed',
   nothingLeft: 'These items were already gone',
@@ -158,7 +158,7 @@ export const cleaningAr: CleaningText = {
   selectNone: 'إلغاء اختيار الكل',
   selected: 'المختار',
   notSelected: 'غير مختار',
-  toTrash: 'انقل للسلة',
+  toTrash: `انقل ${toBinAr}`,
   permanently: 'امسح نهائيًا',
   howToRemove: 'طريقة المسح',
   trashHint: 'تقدر ترجّع الملفات، والمساحة ترجع بعد إفراغ السلة.',
@@ -176,7 +176,7 @@ export const cleaningAr: CleaningText = {
   largeFiles: 'ملفات كبيرة',
   cloudCopies: 'ملفات السحابة على الجهاز',
   cloudKept: 'لو اتمسحت من هنا تتمسح من السحابة كمان، فالأفضل تديرها من تطبيقها',
-  modified: (folder, when) => `${folder}، آخر تعديل ${when}`,
+  modified: (folder, when) => `\u2066${folder}\u2069، آخر تعديل ${when}`,
   minimumSize: 'أصغر حجم يظهر',
   noMatches: 'مفيش ملفات مطابقة',
 

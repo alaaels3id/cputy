@@ -9,7 +9,7 @@ export const ar: Translations = {
   smartScan: 'الفحص الذكي',
   systemJunk: 'مخلفات النظام',
   developerJunk: 'مخلفات المطوّر',
-  browsersPrivacy: 'المتصفحات والخصوصية',
+  browsersPrivacy: 'المتصفحات',
   photosMedia: 'الصور والوسائط',
   cloudLarge: 'السحابة والملفات الكبيرة',
   duplicateFinder: 'الملفات المكررة',
@@ -29,7 +29,7 @@ export const ar: Translations = {
 
   searchFilesPlaceholder: 'بحث عن الملفات...',
 
-  chooseFolderToScan: 'اختر مجلداً للفحص',
+  chooseFolderToScan: 'اختار فولدر للفحص',
 
   dismiss: 'إغلاق',
   fullDiskAccessTitle: 'فيه فولدرات مخفية عن الفحص',
@@ -48,9 +48,9 @@ export const ar: Translations = {
   browsersEmptyDesc: 'بيانات التصفح وكاش ملفات الويب نظيفة تماماً.',
   photosEmptyDesc: 'مخرجات الصور والوسائط المؤقتة نظيفة ومحسنة.',
   largeFilesEmptyDesc: 'لا توجد ملفات تطابق الحجم والاسم المحددين.',
-  changeFolder: 'تغيير المجلد',
+  changeFolder: 'غيّر الفولدر',
   duplicatesEmptyTitle: 'لا توجد ملفات مكررة',
-  duplicatesEmptyDesc: 'لم يتم العثور على نسخ متطابقة في المجلدات المحددة.',
+  duplicatesEmptyDesc: 'مفيش نسخ متطابقة في الفولدرات دي.',
   uninstallTitle: (count, name) => (count === 1 ? `إزالة ${name}` : `إزالة التطبيقات المحددة (${count})`),
   uninstallDesc: 'إزالة التطبيقات بالكامل مع إعداداتها والكاش والملفات المتبقية',
 

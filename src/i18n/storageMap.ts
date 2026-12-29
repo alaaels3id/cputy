@@ -1,4 +1,4 @@
-import { isWin } from './platform';
+import { binAr, binEn, isWin, toBinAr } from './platform';
 import type { StorageCategoryId, StorageMeasurement } from '../types';
 
 /** The storage map's own text. Both languages must define every key (the type enforces it). */
@@ -45,6 +45,19 @@ interface StorageMapText {
   categories: Record<StorageCategoryId, { name: string; description: string }>;
 }
 
+/** Windows keeps these in other places than macOS. */
+const windowsCategoriesEn: Partial<StorageMapText['categories']> = {
+  system_data: { name: 'Windows', description: 'The Windows folder: the system itself, its updates, and its drivers.' },
+  applications: { name: 'Applications', description: 'Installed apps: Program Files and the apps installed only for you.' },
+  developer: { name: 'Developer', description: 'Package manager caches and developer tools (npm, Gradle, Cargo, Docker…).' },
+  app_data: { name: 'App data', description: 'What apps keep for themselves: AppData and ProgramData.' },
+  device_backups: { name: 'iPhone & iPad backups', description: 'Device backups made by iTunes or Apple Devices.' },
+  icloud: { name: 'iCloud Drive', description: 'iCloud Drive files stored on this computer.' },
+  photos: { name: 'Pictures', description: 'Your Pictures folder.' },
+  trash: { name: 'Recycle Bin', description: 'Items in the Recycle Bin. Emptying it frees this space.' },
+  unmeasured: { name: 'Hidden or unmeasured', description: 'Used space CPUTY could not attribute: folders Windows protects, other users, page and hibernation files, and restore points.' },
+};
+
 export const storageMapEn: StorageMapText = {
   navLabel: 'Storage Map',
   title: 'Storage Map',
@@ -73,13 +86,13 @@ export const storageMapEn: StorageMapText = {
   unmeasuredGrant: 'Grant Full Disk Access',
   selectedSummary: (count, size) => `${count} item${count === 1 ? '' : 's'} selected · ${size}`,
   clearSelection: 'Clear',
-  moveToTrash: 'Move to Trash',
+  moveToTrash: `Move to ${binEn}`,
   movingToTrash: 'Moving…',
   cancel: 'Cancel',
-  confirmTitle: 'Move these items to the Trash?',
-  confirmBody: 'You can put them back from the Trash. The space is freed when you empty the Trash.',
+  confirmTitle: `Move these items to the ${binEn}?`,
+  confirmBody: `You can put them back from the ${binEn}. The space is freed when you empty it.`,
   andMore: (count) => `and ${count} more`,
-  trashedNotice: (count, size) => `Moved ${count} item${count === 1 ? '' : 's'} (${size}) to the Trash. Empty the Trash to free the space.`,
+  trashedNotice: (count, size) => `Moved ${count} item${count === 1 ? '' : 's'} (${size}) to the ${binEn}. Empty it to free the space.`,
   trashErrors: (count) => `${count} item${count === 1 ? '' : 's'} could not be moved.`,
   dismiss: 'Dismiss',
   measurement: {
@@ -106,7 +119,20 @@ export const storageMapEn: StorageMapText = {
       name: 'Hidden or unmeasured',
       description: 'Used space CPUTY could not attribute: folders macOS keeps private, other users, snapshots, and purgeable space.',
     },
+    ...(isWin ? windowsCategoriesEn : {}),
   },
+};
+
+const windowsCategoriesAr: Partial<StorageMapText['categories']> = {
+  system_data: { name: 'Windows', description: 'فولدر Windows: النظام نفسه، وتحديثاته، والـ drivers.' },
+  applications: { name: 'التطبيقات', description: 'التطبيقات المثبّتة: Program Files والتطبيقات المثبّتة ليك إنت بس.' },
+  developer: { name: 'أدوات المطوّرين', description: 'كاش مديري الحزم وأدوات المطوّرين (npm، Gradle، Cargo، Docker…).' },
+  app_data: { name: 'بيانات التطبيقات', description: 'اللي التطبيقات بتحتفظ بيه لنفسها: AppData وProgramData.' },
+  device_backups: { name: 'نسخ iPhone وiPad', description: 'النسخ الاحتياطية للأجهزة اللي اتعملت من iTunes أو Apple Devices.' },
+  icloud: { name: 'iCloud Drive', description: 'ملفات iCloud Drive المحفوظة على الجهاز ده.' },
+  photos: { name: 'الصور', description: 'فولدر Pictures.' },
+  trash: { name: 'سلة المحذوفات', description: 'العناصر اللي في سلة المحذوفات. لما تفضّيها المساحة دي بترجع.' },
+  unmeasured: { name: 'مخفي أو مش متقاس', description: 'مساحة مستخدمة CPUTY ما قدرش يحدد صاحبها: فولدرات Windows بيحميها، ومستخدمين تانيين، وملفات الـ swap والسكون، ونقط الاستعادة.' },
 };
 
 export const storageMapAr: StorageMapText = {
@@ -137,13 +163,13 @@ export const storageMapAr: StorageMapText = {
   unmeasuredGrant: 'فعّل الوصول الكامل للقرص',
   selectedSummary: (count, size) => `${count} عنصر متحدد · ${size}`,
   clearSelection: 'إلغاء التحديد',
-  moveToTrash: 'انقل للسلة',
+  moveToTrash: `انقل ${toBinAr}`,
   movingToTrash: 'جاري النقل…',
   cancel: 'إلغاء',
-  confirmTitle: 'تنقل العناصر دي للسلة؟',
-  confirmBody: 'تقدر ترجّعها من السلة. المساحة بتفضى لما تفضّي السلة.',
+  confirmTitle: `تنقل العناصر دي ${toBinAr}؟`,
+  confirmBody: `تقدر ترجّعها من ${binAr}. المساحة بتفضى لما تفضّيها.`,
   andMore: (count) => `و${count} كمان`,
-  trashedNotice: (count, size) => `اتنقل ${count} عنصر (${size}) للسلة. فضّي السلة عشان المساحة تفضى.`,
+  trashedNotice: (count, size) => `اتنقل ${count} عنصر (${size}) ${toBinAr}. فضّيها عشان المساحة تفضى.`,
   trashErrors: (count) => `${count} عنصر ما اتنقلش.`,
   dismiss: 'إخفاء',
   measurement: {
@@ -170,5 +196,6 @@ export const storageMapAr: StorageMapText = {
       name: 'مخفي أو مش متقاس',
       description: 'مساحة مستخدمة CPUTY ما قدرش يحدد صاحبها: فولدرات macOS بيخليها خاصة، ومستخدمين تانيين، وsnapshots، ومساحة قابلة للتحرير.',
     },
+    ...(isWin ? windowsCategoriesAr : {}),
   },
 };

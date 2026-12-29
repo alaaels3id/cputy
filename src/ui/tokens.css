@@ -27,7 +27,7 @@
   --ui-backdrop: rgb(16 32 46 / 0.55);
 
   /* Orange means one thing: space that can be freed. */
-  --ui-reclaim: #f2661f;
+  --ui-reclaim: #e4560f;
   --ui-reclaim-idle: #fbd9c6;
   --ui-reclaim-text: #bc3f0b;
 
