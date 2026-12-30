@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [2.0.1] - 2026-12-30
 
 ### Fixed
 - The scan progress bar no longer pushes the screen down when it appears; it now sits in the title bar.
