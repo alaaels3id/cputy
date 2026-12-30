@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- The scan progress bar no longer pushes the screen down when it appears; it now sits in the title bar.
+- Names and sizes in the disk bar are no longer cut off in a small window.
+
+---
+
 ## [2.0.0] - 2026-12-28
 
 ### Added

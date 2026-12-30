@@ -33,10 +33,6 @@ interface DiskBarProps {
   detailed?: boolean;
 }
 
-/** A segment narrower than this share of the disk has no room for the text. */
-const MIN_SHARE_FOR_NAME = 0.045;
-const MIN_SHARE_FOR_SIZE = 0.065;
-
 /** The whole disk on one line, each part as wide as the space it takes. */
 export const DiskBar: React.FC<DiskBarProps> = ({ segments, totalBytes, label, detailed = false }) => (
   <div
@@ -54,16 +50,19 @@ export const DiskBar: React.FC<DiskBarProps> = ({ segments, totalBytes, label, d
           className={clsx(
             'shrink-0 overflow-hidden transition-[width] duration-200 motion-reduce:transition-none',
             DISK_TONES[segment.tone],
-            detailed && share >= MIN_SHARE_FOR_NAME && 'flex flex-col items-start justify-between px-2 py-2.5 text-[13px] leading-tight'
+            detailed && '@container'
           )}
         >
-          {detailed && share >= MIN_SHARE_FOR_NAME && (
-            <>
-              <span className="font-ui-semibold">{segment.label}</span>
-              {share >= MIN_SHARE_FOR_SIZE && (
-                <ByteSize bytes={segment.bytes} className={segment.tone === 'free' ? 'text-[22px] font-ui-semibold' : undefined} />
-              )}
-            </>
+          {detailed && (
+            // Shown by the segment's real width, not its share, so nothing is cut off in a small window.
+            <div className="hidden h-full flex-col items-start justify-between px-2 py-2.5 text-[13px] leading-tight @min-[3.25rem]:flex">
+              <span className="max-w-full overflow-hidden font-ui-semibold text-ellipsis">{segment.label}</span>
+              <ByteSize
+                bytes={segment.bytes}
+                // The unit moves under the number when both do not fit on one line.
+                className={clsx('whitespace-normal!', segment.tone === 'free' && 'text-[clamp(15px,35cqi-5px,22px)] leading-none font-ui-semibold')}
+              />
+            </div>
           )}
         </div>
       );

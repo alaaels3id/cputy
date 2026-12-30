@@ -9,7 +9,10 @@ interface ScanProgressBarProps {
   onCancel: () => void;
 }
 
-/** Overall progress of the scans that are running, with what is being scanned right now. */
+/**
+ * Overall progress of the scans that are running, with what is being scanned right now.
+ * It sits in the title bar strip, whose height is fixed, so the screen never moves when it shows or hides.
+ */
 export const ScanProgressBar: React.FC<ScanProgressBarProps> = ({ progress, onCancel }) => {
   const { text: { cleaning: text } } = useLanguage();
   const [cancelling, setCancelling] = useState(false);
@@ -25,8 +28,8 @@ export const ScanProgressBar: React.FC<ScanProgressBarProps> = ({ progress, onCa
   const percent = progress.fraction === null ? null : Math.round(progress.fraction * 100);
 
   return (
-    <div className="sticky top-0 z-20 px-8 pb-4">
-      <div className="mx-auto flex max-w-7xl items-center gap-4 rounded-md border border-ui-line bg-ui-panel px-4 py-1 text-sm">
+    <div className="h-full px-8">
+      <div className="mx-auto flex h-full max-w-7xl items-center gap-3 text-[13px]">
         <span className="shrink-0 font-ui-semibold">{text.scanning}</span>
         <div
           role="progressbar"
@@ -34,7 +37,7 @@ export const ScanProgressBar: React.FC<ScanProgressBarProps> = ({ progress, onCa
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent ?? undefined}
-          className="h-2 w-40 shrink-0 overflow-hidden rounded-xs bg-ui-selected"
+          className="h-1.5 w-40 shrink-0 overflow-hidden rounded-xs bg-ui-selected"
         >
           <div className="h-full bg-ui-disk-3 transition-[width] duration-300" style={{ width: `${percent ?? 0}%` }} />
         </div>
@@ -42,6 +45,7 @@ export const ScanProgressBar: React.FC<ScanProgressBarProps> = ({ progress, onCa
         <span className="min-w-0 flex-1 truncate text-ui-muted" title={progress.currentItem}><bdi>{progress.currentItem}</bdi></span>
         <Button
           variant="link"
+          className="h-7! text-[13px]!"
           disabled={cancelling}
           onClick={() => {
             setCancelling(true);

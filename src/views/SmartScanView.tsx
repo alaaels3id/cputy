@@ -104,7 +104,8 @@ export const SmartScanView: React.FC<SmartScanViewProps> = ({
         </div>
         <div className="flex gap-3">
           <Button size="lg" variant={hasSpace ? 'secondary' : 'primary'} disabled={isScanning || isCleaning} onClick={onScan}>
-            {isScanning ? text.scanning : scannedAt ? text.scanAgain : text.scan}
+            {/* The label stays during a rescan: a wider one could wrap the buttons and move the screen. */}
+            {scannedAt ? text.scanAgain : isScanning ? text.scanning : text.scan}
           </Button>
           {hasSpace && (
             <Button size="lg" disabled={isScanning || isCleaning} onClick={onClean}>
