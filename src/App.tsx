@@ -340,9 +340,10 @@ export const App: React.FC = () => {
         reclaimable={{ ...reclaimable, smart: Object.values(reclaimable).reduce((sum, bytes) => sum + bytes, 0) }}
       />
       <div dir={dir} className="flex min-w-0 flex-1 flex-col font-ui-regular text-ui-ink">
-        <div className="titlebar-drag-region h-7 shrink-0" />
-        <main className="min-h-0 flex-1 overflow-y-auto">
+        <div className="titlebar-drag-region h-7 shrink-0">
           <ScanProgressBar progress={scanProgress} onCancel={() => window.cputyAPI?.cancelScans()} />
+        </div>
+        <main className="min-h-0 flex-1 overflow-y-auto">
           {fullDiskAccess.showNotice && (
             <FullDiskAccessNotice
               onOpenSettings={() => window.cputyAPI?.openFullDiskAccessSettings()}

@@ -26,6 +26,11 @@ body {
   -webkit-app-region: drag;
 }
 
+/* A drag area swallows clicks, so buttons inside one opt out. */
+.titlebar-drag-region button {
+  -webkit-app-region: no-drag;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
