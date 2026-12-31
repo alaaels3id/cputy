@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.0.2] - 2026-12-31
+
+### Fixed
+- macOS: the app now has a complete signature, so macOS can recognize it when you give it Full Disk Access. If CPUTY is already in the Full Disk Access list, remove it, add it again, and reopen the app. Until CPUTY has an Apple Developer ID certificate, an update can need the same step.
+
+---
+
 ## [2.0.1] - 2026-12-30
 
 ### Fixed

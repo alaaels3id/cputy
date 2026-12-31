@@ -22,7 +22,7 @@ A desktop app for macOS and Windows that shows what fills your disk and helps yo
 - Items go to the Trash (the Recycle Bin on Windows) unless you choose to delete them permanently.
 - Only items a scan found can be removed, and never system folders or your main folders, such as the home folder and Documents.
 
-On macOS, give CPUTY Full Disk Access to measure folders that macOS protects, such as Mail and Messages.
+On macOS, give CPUTY Full Disk Access to measure folders that macOS protects, such as Mail and Messages. If a new version asks for it again, remove CPUTY from the Full Disk Access list and add it back.
 
 ## Development
 
