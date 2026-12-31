@@ -33,7 +33,7 @@ export const ar: Translations = {
 
   dismiss: 'إغلاق',
   fullDiskAccessTitle: 'فيه فولدرات مخفية عن الفحص',
-  fullDiskAccessBody: 'من غير صلاحية الوصول الكامل للقرص (Full Disk Access)، macOS بيمنع CPUTY من فولدرات زي Mail وMessages وSafari، فالأحجام اللي بتظهر أقل من الحقيقية. بعد ما تفعّلها، اقفل CPUTY وافتحه تاني.',
+  fullDiskAccessBody: 'من غير صلاحية الوصول الكامل للقرص (Full Disk Access)، macOS بيمنع CPUTY من فولدرات زي Mail وMessages وSafari، فالأحجام اللي بتظهر أقل من الحقيقية. بعد ما تفعّلها، اقفل CPUTY وافتحه تاني. لو هي مفعّلة أصلًا، امسح CPUTY من القائمة وضيفه من جديد.',
   fullDiskAccessOpenSettings: 'افتح الإعدادات',
   fullDiskAccessNotNow: 'مش دلوقتي',
   revealInFinder: isWin ? 'فتح في مستكشف الملفات' : 'إظهار في Finder',

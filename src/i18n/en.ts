@@ -35,7 +35,7 @@ export const en = {
 
   dismiss: 'Dismiss',
   fullDiskAccessTitle: 'Some folders are hidden from scans',
-  fullDiskAccessBody: 'Without Full Disk Access, macOS keeps CPUTY out of folders such as Mail, Messages, and Safari, so the sizes shown are lower than the real ones. After you turn it on, quit and reopen CPUTY.',
+  fullDiskAccessBody: 'Without Full Disk Access, macOS keeps CPUTY out of folders such as Mail, Messages, and Safari, so the sizes shown are lower than the real ones. After you turn it on, quit and reopen CPUTY. If it is already on, remove CPUTY from the list and add it again.',
   fullDiskAccessOpenSettings: 'Open Settings',
   fullDiskAccessNotNow: 'Not now',
   revealInFinder: isWin ? 'Reveal in File Explorer' : 'Reveal in Finder',

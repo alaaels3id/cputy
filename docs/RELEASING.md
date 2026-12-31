@@ -49,6 +49,11 @@ npm run dist:dir:unsigned   # .app only, no DMG
 Unsigned builds run on the Mac that built them, but other Macs block them, and auto-update falls
 back to the GitHub download link.
 
+`scripts/adhoc-sign-mac.js` (an `afterPack` hook) gives these builds a complete ad-hoc signature, so
+macOS can attach permissions such as Full Disk Access to the app. An ad-hoc identity belongs to one
+exact build, so users may have to give the permission again after an update. A Developer ID
+certificate keeps the same identity across versions.
+
 ## The signature check
 
 electron-builder falls back to any certificate it does not recognize as an Apple distribution
